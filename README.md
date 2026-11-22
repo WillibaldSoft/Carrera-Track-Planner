@@ -13,6 +13,12 @@
 [1.1.4 · Randstreifen / Shoulders / Bordures](docs/RELEASE-1.1.4.en.md)
 Independent Carrera track planner, prepared for review and future RaceHubOS integration. It has its own source history, dependency lockfile and local data store. It runs without a RaceHubOS backend or database.
 
+## Direct standalone installers 1.6.0
+
+[Windows x64 Setup.exe](https://github.com/WillibaldSoft/Carrera-Track-Planner/releases/download/v1.6.0/Carrera-Track-Planner-1.6.0-Windows-x64-Setup.exe) · [Debian/Ubuntu amd64 .deb](https://github.com/WillibaldSoft/Carrera-Track-Planner/releases/download/v1.6.0/racehubos-track-planner_1.6.0_amd64.deb)
+
+Both full versions include `.trk` import under Files → Autorennbahnplaner → Import. [Installation, import workflow and format limits](docs/DIRECT-INSTALLERS.en.md). Windows setup is published only after native install/uninstall checks and packaged `.trk` tests.
+
 ## Start
 
 Node **22.13+** and npm are required.

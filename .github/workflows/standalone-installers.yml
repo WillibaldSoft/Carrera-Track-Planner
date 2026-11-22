@@ -1,0 +1,92 @@
+name: Standalone EXE and DEB installers
+run-name: Direct standalone installers with TRK import checks
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/standalone-installers.yml'
+      - 'scripts/windows/**'
+      - 'scripts/build-windows-installer.py'
+      - 'scripts/publish-direct-installers.py'
+permissions:
+  contents: read
+env:
+  RELEASE_TAG: v1.6.0
+jobs:
+  windows:
+    if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[publish-installers-1.6.0]')
+    runs-on: windows-2022
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: '22'
+      - run: npm ci
+      - run: npx playwright install chromium
+      - name: Download verified complete Windows release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python scripts/download-installer-inputs.py --tag $env:RELEASE_TAG --output inputs --asset RaceHubOS-Streckenplaner-Windows-x64.zip
+      - name: Build real Windows setup
+        shell: pwsh
+        run: |
+          choco install nsis --yes --no-progress
+          if ($LASTEXITCODE -ne 0) { throw 'NSIS installation failed' }
+          $nsis = 'C:\Program Files (x86)\NSIS'
+          python scripts/build-windows-installer.py --windows-zip inputs/RaceHubOS-Streckenplaner-Windows-x64.zip --makensis "$nsis\makensis.exe" --nsis-license scripts/windows/NSIS-LICENSE.txt --output out/Carrera-Track-Planner-1.6.0-Windows-x64-Setup.exe
+          if ($LASTEXITCODE -ne 0) { throw 'Setup build failed' }
+      - name: Native setup, shortcut, TRK import, reinstall and uninstall
+        shell: pwsh
+        run: ./scripts/windows/verify-native-installer.ps1 -Setup "$PWD\out\Carrera-Track-Planner-1.6.0-Windows-x64-Setup.exe"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: windows-installer
+          path: out/*
+          if-no-files-found: error
+  linux:
+    if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[publish-installers-1.6.0]')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: '22'
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - name: Verify and install existing Debian release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python scripts/download-installer-inputs.py --tag "$RELEASE_TAG" --output inputs --asset racehubos-track-planner_1.6.0_amd64.deb
+          sudo apt-get install -y ./inputs/racehubos-track-planner_1.6.0_amd64.deb
+      - name: TRK import in the complete installed Debian program
+        env:
+          PLANNER_PACKAGED_APP: /opt/racehubos-track-planner
+        run: |
+          npx playwright test --config scripts/playwright-packaged.config.mjs
+          mkdir -p out
+          python -c "import json,pathlib;pathlib.Path('out/linux-validation.json').write_text(json.dumps({'platform':'linux-amd64','version':'1.6.0','debInstallation':'passed','trkImportLanguages':['de','en','fr']}))"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: linux-validation
+          path: out/*
+          if-no-files-found: error
+  publish:
+    needs: [windows, linux]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          path: publish
+          merge-multiple: true
+      - name: Publish direct installers and describe TRK import
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python scripts/publish-direct-installers.py
