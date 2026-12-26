@@ -1,3 +1,8 @@
+import PanelGrip from './PanelGrip'
+import {Closure} from './BuildAssistant'
+import {usePreference,useWords} from './studio'
+import {collides,mirrorTemplate} from './buildAssist'
+import {appendTrackTemplate,extractTrackTemplate,openTrackPorts} from '@racehubos/shared'
 import { labelOffsetFromScreen, setHeightLabelOffset, resetHeightLabelOffsets } from './manualHeightLabels.js'
 import { layoutTrackHeightLabels } from './heightLabelLayout.js'
 import { buildTrackElevationModel } from './trackElevationModel.js'
@@ -26,7 +31,7 @@ import { replaceFollowingTrack } from './followingTrackReplacement'
 import { trackExtensionOptions, hoveredShoulderStatus, previewHoveredTrackAction, hoverActionHandles, applyShoulderStrokeStep, shoulderStrokeTargets, crossedShoulderTargets } from './hoverTrackActions.js'
 import { replacementTargetAt } from './cataloguePlacement.js'
 import { repeatedTrackPreview, placeRepeatedTrackPart } from './repeatTrackPlacement'
-import { trackViewport } from './trackViewport'
+import { followInsertion, trackViewport } from './trackViewport'
 import PlannerTools from './PlannerTools'
 import ConnectionHints from './ConnectionHints'
 import { pitlaneComponents } from '@core/components/tracks/pitlaneComponents'
@@ -69,7 +74,7 @@ import { TrackPlanPreview } from '@core/components/tracks/TrackPlanPreview'
 import { labelTrackPart } from '@core/components/tracks/trackPartLabel'
 import { Button } from '@core/components/ui/button'
 import TrackImageExport from './PlannerImageExport'
-import TrackPlanPrint, { TrackTypeLegend } from './TrackPlanPrint'
+import { TrackTypeLegend } from './TrackPlanPrint'
 
 const catalogue = [
   ...Object.keys(TRACK_PARTS)
@@ -147,6 +152,7 @@ export default function GraphicalTrackEditor({
   expanded = false,
   planDetails,
   onOpenFiles,
+  drawingRef,
   onOpen3D,
   onOpenPit,
   saving = false,
@@ -211,6 +217,38 @@ export default function GraphicalTrackEditor({
   const mousePlacement = repeatPlacement || cataloguePinned
   const [placementPoint, setPlacementPoint] = useState(null)
   const [placementHeading, setPlacementHeading] = useState(0)
+  const words=useWords()
+  const [magnet,setMagnet]=usePreference('snap',100)
+  const [stars,setStars]=usePreference('stars',[])
+  const [recent,setRecent]=usePreference('recent',[])
+  function pin(p){
+    setRecent([p.id,...recent.filter(id=>id!==p.id)].slice(0,6))
+                        setPart(p.id)
+                        setCataloguePinned(true)
+                        setAutoAttachments(false)
+                        setAutoTarget(-1)
+                        setAutoOption(null)
+                        setPlacementHeading((((join ?? trace.segments.at(-1)?.end)?.h ?? 0) * 180) / Math.PI)
+                        if (panel === 'catalogue') setPanel('none')
+                        setPlacementPoint(null)
+  }
+  const [wide,setWide]=useState(false)
+  const [floating,setFloating]=useState({})
+  function panelProps(side){
+    const pos=floating[side]
+    return {'data-floating':!!pos,style:pos?{'--panel-width':side==='left'?'235px':'325px','--panel-x':pos.x+'px','--panel-y':pos.y+'px'}:undefined}
+  }
+  function grip(side){
+    return <PanelGrip title={side==='left'?t('layout.catalogue'):t('layout.selection')} position={floating[side]}
+      move={pos=>setFloating({...floating,[side]:pos})} hide={()=>setLayout({...layout,[side]:false})}/>
+  }
+  useEffect(()=>{
+    if(!wide)return
+    const exit=e=>{if(e.key==='Escape')setWide(false)}
+    window.addEventListener('keydown',exit)
+    return ()=>window.removeEventListener('keydown',exit)
+  },[wide])
+  const [layout,setLayout]=usePreference('layout',{flip:false,left:true,right:true})
   const [panel, setPanel] = useState('none')
   const [viewport, setViewport] = useState({ width: 1200, height: 800 })
   const [endpointKey, setEndpointKey] = useState('')
@@ -291,7 +329,8 @@ export default function GraphicalTrackEditor({
   }, [selected, visibleLevels, inputPlan])
   const [zoom, setZoom] = useState(1),
     [pan, setPan] = useState({ x: 0, y: 0 })
-  const canvasRef = useRef(null),
+  const localCanvas = useRef(null),
+    canvasRef = drawingRef ?? localCanvas,
     wheelHandler = useRef(null)
   useEffect(() => {
     const svg = canvasRef.current,
@@ -303,6 +342,7 @@ export default function GraphicalTrackEditor({
     const element = canvasRef.current
     const update = () => {
       const { width, height } = element.getBoundingClientRect()
+      if (!width || !height) return
       setViewport((previous) => (previous.width === width && previous.height === height ? previous : { width, height }))
     }
     update()
@@ -358,13 +398,18 @@ export default function GraphicalTrackEditor({
     setJoinKey('')
     if (zoom === 1) setFrame(null)
   }
-  function onSelect(index, event) {
-    if (index >= 0 && !editableRail(index)) {
-      setLayerWarning(railVisible(index))
+  function onSelect(index, event, source = plan) {
+    // After an insertion the rendered plan still contains the previous rail indices.
+    const visible = (i) => {
+      const rail = source.pieces[i]
+      return !!rail && planeVisible(rail.level + (rail.drawLayer ?? 0))
+    }
+    if (index >= 0 && (!visible(index) || !freeTrackSelection(source, index).every(visible))) {
+      setLayerWarning(visible(index))
       return
     }
     setLayerWarning(false)
-    if (index >= 0) setInsertionPlane(plan.pieces[index].level + (plan.pieces[index].drawLayer ?? 0))
+    if (index >= 0) setInsertionPlane(source.pieces[index].level + (source.pieces[index].drawLayer ?? 0))
     if (event?.type === 'click' && suppressClick.current) {
       suppressClick.current = false
       return
@@ -565,10 +610,24 @@ export default function GraphicalTrackEditor({
           headingDegrees: placementHeading,
           level: active?.level ?? Math.max(0, Math.min(2, visibleLevel ?? 0)),
           snap: snapEnabled,
-          distanceMm: Math.max(20, w / 25),
+          distanceMm: Math.max(20, w / 25)*magnet/100,
           borderSide: newBorderSide,
         })
       : null
+  const collision=stamp&&replacementTarget<0&&collides(trace.segments,stamp.plan)
+  function duplicate(mirror){
+    try{
+      const template=extractTrackTemplate(storedPlan,motion)
+      const ports=openTrackPorts(storedPlan)
+      const port=ports.find(p=>p.index===selected&&p.end)||ports.at(-1)
+      if(!port)throw Error()
+      const next=appendTrackTemplate(storedPlan,mirror?mirrorTemplate(template):template,port)
+      onChange(next)
+      onSelect(storedPlan.pieces.length,null,next)
+      fit()
+    }catch{setEditNotice(words('Offenes Ende erforderlich. Spiegeln nur für Geraden und flache Kurven ohne Extras.','Open end required. Mirror plain straights and flat curves only.','Extrémité ouverte requise. Miroir pour droites et courbes plates simples.'))}
+    setContext(null)
+  }
   const hoverIndex = !mousePlacement && !autoAttachments && !dragging.current && editableRail(hoveredRail) ? hoveredRail : -1
   const hoverOptions = useMemo(() => trackExtensionOptions(plan, hoverIndex), [plan, hoverIndex])
   const hoverResult = useMemo(() => {
@@ -666,9 +725,11 @@ export default function GraphicalTrackEditor({
     const result = previewHoveredTrackAction(storedPlan, index, action)
     if (!result) return
     setFrame(bounds)
-    onChange(result.count ? decorateInsertion(result, result.count) : result.plan)
+    const next = result.count ? decorateInsertion(result, result.count) : result.plan
+    onChange(next)
     if (result.count) {
-      onSelect(result.selected)
+      onSelect(result.selected, null, next)
+      revealInsertion({ ...result, plan: next })
       setHoveredRail(result.selected)
     }
     if (!result.count) {
@@ -676,6 +737,12 @@ export default function GraphicalTrackEditor({
       setShoulderFlowSide(action)
     }
     setHoverAction(null)
+  }
+  const [followBuild, setFollowBuild] = useState(true)
+  function revealInsertion(result) {
+    if (!followBuild || result.selected < 0 || !storedPlan.pieces.length) return
+    const target = selectedTrackBounds(result.plan, [result.selected])
+    setPan(followInsertion(box, target, pan))
   }
   function placeAt(point) {
     if (noVisibleLayers) return
@@ -688,10 +755,11 @@ export default function GraphicalTrackEditor({
       headingDegrees: placementHeading,
       level: active?.level ?? Math.max(0, Math.min(2, visibleLevel ?? 0)),
       snap: snapEnabled,
-      distanceMm: Math.max(20, w / 25),
+      distanceMm: Math.max(20, w / 25)*magnet/100,
     })
     const result = placeRepeatedTrackPart(storedPlan, chosen.types, preview, newBorderSide)
     if (!result.placed) return
+    if (zoom !== 1) revealInsertion(result)
     setFrame(zoom === 1 ? null : bounds)
     onChange(decorateInsertion(result, chosen.types.length))
     onSelect(result.selected)
@@ -841,8 +909,10 @@ export default function GraphicalTrackEditor({
     if (action === 'replace' && replaceAndFollow(chosen.types)) return
     const insertAt = selected < 0 && visibleLevel !== null ? (visibleSegments.at(-1)?.index ?? -1) : selected
     const result = (plan.freePlacement ? editFreeParts : editTrackPieces)(plan, insertAt, action, chosen.types)
-    onChange(['before', 'after'].includes(action) ? decorateInsertion(result, chosen.types.length) : result.plan)
-    onSelect(result.selected)
+    if (zoom !== 1 && ['before', 'after'].includes(action)) revealInsertion(result)
+    const next = ['before', 'after'].includes(action) ? decorateInsertion(result, chosen.types.length) : result.plan
+    onChange(next)
+    onSelect(result.selected, null, next)
     if (zoom === 1) setFrame(null)
   }
   function patch(patch) {
@@ -875,7 +945,16 @@ export default function GraphicalTrackEditor({
     setZoom(1)
     setPan({ x: 0, y: 0 })
   }
+  function stepSelection(direction) {
+    for (let i = selected + direction; i >= 0 && i < plan.pieces.length; i += direction) {
+      if (!editableRail(i)) continue
+      onSelect(i)
+      if (followBuild) setPan(followInsertion(box, selectedTrackBounds(storedPlan, [i]), pan))
+      return
+    }
+  }
   function keyboard(e) {
+    if(wide&&e.key==='Escape'){setWide(false);return}
     if (e.key === 'Escape' && shoulderStroke.current) {
       e.preventDefault()
       cancelShoulderStroke()
@@ -932,6 +1011,12 @@ export default function GraphicalTrackEditor({
       setMarquee(null)
       setSnapHint(null)
       onSelect(-1)
+    }
+    if (active && pickedIndices.length === 1 && !mousePlacement && !e.shiftKey &&
+        ['ArrowLeft', 'ArrowRight'].includes(e.key) && e.target === canvasRef.current) {
+      e.preventDefault()
+      stepSelection(e.key === 'ArrowLeft' ? -1 : 1)
+      return
     }
     if (e.key.toLowerCase() === 'r' && active) rotate(e.shiftKey ? -15 : 15)
     if (e.key.toLowerCase() === 'c') setColors((v) => !v)
@@ -994,18 +1079,19 @@ export default function GraphicalTrackEditor({
   }
   return (
     <section
-      data-testid="graphical-track-editor"
+      data-testid="graphical-track-editor" data-wide={wide}
       tabIndex="0"
       onKeyDown={keyboard}
       className={`planner-graphical ${expanded ? 'is-expanded' : ''}`}
     >
+      {wide&&<button type="button" className="exit-wide" onClick={()=>setWide(false)}>↙ Esc</button>}
       {context && (
         <div
           className="planner-context-menu"
           role="menu"
           aria-label={t('tools.context')}
           data-testid="track-context-menu"
-          style={{ left: context.x, top: context.y }}
+          style={{ left: context.x, top: context.y,maxHeight:'calc(100dvh - '+(context.y+6)+'px)' }}
           onKeyDown={(e) => {
             if (e.key === 'Escape') {
               e.stopPropagation()
@@ -1084,6 +1170,14 @@ export default function GraphicalTrackEditor({
           >
             {t('antiCollision.installed')}
           </button>
+          {selectedBounds&&<button type="button" role="menuitem" onClick={()=>{centerMarked();setContext(null)}}>{ta('center')}</button>}
+          {active&&pickedIndices.length===1&&<button type="button" role="menuitem" onClick={()=>{setHeightEditorOpen(true);setLayout({...layout,right:true});setPanel('inspector');setContext(null)}}>{t3('heightEdit2D')}</button>}
+          {selected>=0&&editableRail(selected)&&!pitPart&&['left','right'].map(side=><button type="button" role="menuitem" key={side}
+            disabled={!previewHoveredTrackAction(storedPlan,selected,side)}
+            onClick={()=>{runHoverAction(side,selected);setContext(null)}}>
+              {active?.borders?.[side]?'−':'+'} {words('Randstreifen','Shoulder','Bordure')} {side==='left'?'←':'→'}
+          </button>)}
+          {!!motion.length&&<>{[false,true].map(m=><button key={String(m)} type="button" role="menuitem" onClick={()=>duplicate(m)}>{m?words('Gespiegelt anfügen','Append mirrored','Ajouter en miroir'):words('Kopie anfügen','Append copy','Ajouter une copie')}</button>)}</>}
           <button
             type="button"
             role="menuitem"
@@ -1135,6 +1229,12 @@ export default function GraphicalTrackEditor({
         >
           {t3('title')}
         </Button>
+        <button type="button" data-testid="full-track" title={words('Nur Bahn','Track only','Circuit seul')} onClick={()=>setWide(true)}>⛶</button>
+        <label title={ui('followHelp')}>
+          <input type="checkbox" data-testid="follow-build" checked={followBuild}
+            onChange={(e) => setFollowBuild(e.target.checked)} />
+          {ui('followBuild')}
+        </label>
         <label>
           <input
             data-testid="show-track-elevations"
@@ -1162,7 +1262,6 @@ export default function GraphicalTrackEditor({
         <details className="planner-tool-group">
           <summary>{ui('tools')}</summary>
           <div className="planner-tool-group-content">
-            <TrackPlanPrint plan={plan} name={name} drawingRef={canvasRef} />
             <PlannerTools
               onOpenPit={onOpenPit}
               plan={storedPlan}
@@ -1406,6 +1505,8 @@ export default function GraphicalTrackEditor({
               />{' '}
               {t('free.snap')}
             </label>
+            <label>{words('Magnet','Magnet','Aimant')} {magnet}% <input data-testid="snap-range" type="range" min="25" max="200" step="5" value={magnet} onChange={e=>setMagnet(+e.target.value)}/></label>
+            {Object.entries({left:words('Katalog','Catalogue','Catalogue'),right:words('Eigenschaften','Properties','Propriétés'),flip:words('Seiten tauschen','Swap panels','Inverser les panneaux')}).map(([key,title])=><label key={key}><input type="checkbox" checked={layout[key]} onChange={e=>setLayout({...layout,[key]:e.target.checked})}/>{title}</label>)}
             <label>
               <input
                 data-testid="realistic-track"
@@ -1469,9 +1570,14 @@ export default function GraphicalTrackEditor({
           </div>
         </details>
       </div>
-      <div className="planner-layout" data-panel={panel}>
-        <aside className="planner-catalogue" data-testid="planner-catalogue-sidebar">
-          <h3 className="font-semibold">{t('graph.catalogue')}</h3>
+      <div className="planner-layout" data-panel={panel} data-float-left={!!floating.left} data-float-right={!!floating.right} data-flip={layout.flip} data-left={layout.left} data-right={layout.right}>
+        <aside className="planner-catalogue" data-testid="planner-catalogue-sidebar" {...panelProps('left')}>
+          {grip('left')}
+          <div className="studio-row"><h3 className="font-semibold">{t('graph.catalogue')}</h3>
+          <button type="button" data-testid="star-part" title={words('Aktuelles Teil merken','Bookmark current part','Marquer le rail actif')} onClick={()=>setStars(stars.includes(part)?stars.filter(id=>id!==part):[part,...stars])}>{stars.includes(part)?'★':'☆'}</button>
+          </div>
+          <div className="quick-parts">{[['★',stars],['↻',recent]].map(([icon,ids])=>ids.length>0&&<details key={icon}><summary>{icon} {icon==='★'?words('Favoriten','Favorites','Favoris'):words('Zuletzt','Recent','Récents')}</summary>
+          {ids.map(id=>catalogue.find(p=>p.id===id)).filter(Boolean).map(p=><button type="button" key={p.id} onClick={()=>pin(p)}>{labelTrackPart(p.types[0])}</button>)}</details>)}</div>
           <details className="planner-placement-options">
             <summary>{ui('placement')}</summary>
             <label className="planner-repeat-option">
@@ -1577,14 +1683,7 @@ export default function GraphicalTrackEditor({
                       aria-pressed={p.id === part}
                       className={`planner-part ${p.id === part ? 'is-selected' : ''}`}
                       onClick={() => {
-                        setPart(p.id)
-                        setCataloguePinned(true)
-                        setAutoAttachments(false)
-                        setAutoTarget(-1)
-                        setAutoOption(null)
-                        setPlacementHeading((((join ?? trace.segments.at(-1)?.end)?.h ?? 0) * 180) / Math.PI)
-                        if (panel === 'catalogue') setPanel('none')
-                        setPlacementPoint(null)
+                        pin(p)
                       }}
 
                     >
@@ -1706,7 +1805,7 @@ export default function GraphicalTrackEditor({
                 const indices = trackSelection(result.plan, result.selected),
                   snapped = snapEnabled
                     ? snapFreeParts(result.plan, indices, {
-                        distanceMm: Math.max(20, w / 25),
+                        distanceMm: Math.max(20, w / 25)*magnet/100,
                       })
                     : { plan: result.plan, snap: null }
                 onChange(snapped.plan)
@@ -1923,7 +2022,7 @@ export default function GraphicalTrackEditor({
                   })
                 const snapped = snapEnabled
                   ? snapFreeParts(changed, d.indices, {
-                      distanceMm: Math.max(20, d.box[2] / 25),
+                      distanceMm: Math.max(20, d.box[2] / 25)*magnet/100,
                     })
                   : { plan: changed, snap: null }
                 d.result = snapped.plan
@@ -2148,6 +2247,7 @@ export default function GraphicalTrackEditor({
               {stamp && (
                 <g
                   data-testid="repeat-track-preview"
+                  data-collision={!!collision}
                   data-part-type={part}
                   data-action={replacementTarget >= 0 ? 'replace' : stamp.snapped ? 'snap' : 'place'}
                   data-replacement-index={replacementTarget >= 0 ? replacementTarget : undefined}
@@ -2165,10 +2265,11 @@ export default function GraphicalTrackEditor({
                     cx={stamp.pose.xMm}
                     cy={stamp.pose.yMm}
                     r="20"
-                    fill={stamp.occupied ? '#dc2626' : '#0d9488'}
+                    fill={collision||stamp.occupied ? '#dc2626' : '#0d9488'}
                   />
                 </g>
               )}
+              {collision&&<text data-drawing-ui="" x={box[0]+w/2} y={box[1]+h*.10} textAnchor="middle" fill="#dc2626" stroke="white" paintOrder="stroke" strokeWidth={w/230} fontSize={w/38} pointerEvents="none">⚠ {words('Überlappung','Overlap','Chevauchement')}</text>}
               {autoShapes.length > 0 && (
                 <g data-testid="automatic-attachment-preview" pointerEvents="none">
                   {autoShapes.map((p, i) => (
@@ -2386,7 +2487,8 @@ export default function GraphicalTrackEditor({
               : `${t('editor.gap')}: ${trace.gapMm.toFixed(2)} mm`}
           </p>
         </div>
-        <aside className="planner-inspector" data-testid="planner-selection-sidebar" aria-label={t('layout.selection')}>
+        <aside className="planner-inspector" data-testid="planner-selection-sidebar" aria-label={t('layout.selection')} {...panelProps('right')}>
+          {grip('right')}
           {autoAttachments && (
             <AutomaticAttachments
               index={autoTarget}
@@ -2649,13 +2751,14 @@ export default function GraphicalTrackEditor({
                 )}
                 {pickedIndices.length === 1 && (
                   <>
-                    <Button type="button" variant="outline" onClick={() => onSelect(Math.max(0, selected - 1))}>
+                    <Button type="button" variant="outline" title={ui('prevRail')} aria-label={ui('prevRail')} onClick={() => stepSelection(-1)}>
                       ←
                     </Button>
                     <Button
                       type="button"
                       variant="outline"
-                      onClick={() => onSelect(Math.min(plan.pieces.length - 1, selected + 1))}
+                      title={ui('nextRail')} aria-label={ui('nextRail')}
+                      onClick={() => stepSelection(1)}
                     >
                       →
                     </Button>
@@ -2666,6 +2769,7 @@ export default function GraphicalTrackEditor({
           </div>
 
           <div className="planner-inspector-body" data-testid="planner-inspector-body">
+            {!noVisibleLayers&&<Closure plan={storedPlan} endpointKey={endpointKey} apply={next=>{onChange(next);fit();onSelect(-1)}}/>}
             <section
               className="planner-transform-panel"
               data-testid="track-transform-controls"
@@ -2744,7 +2848,7 @@ export default function GraphicalTrackEditor({
                       variant="outline"
                       onClick={() => {
                         const result = snapFreeParts(plan, motion, {
-                          distanceMm: Math.max(20, w / 25),
+                          distanceMm: Math.max(20, w / 25)*magnet/100,
                         })
                         onChange(result.plan)
                         setSnapHint(result.snap)

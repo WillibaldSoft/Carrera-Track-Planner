@@ -4,7 +4,7 @@ import { snapshotDrawing } from './drawingSnapshot.js'
 import { downloadSnapshotPdf } from './PlannerImageExport'
 import { pitlaneLegend } from '@core/components/tracks/pitlaneComponents'
 import { BorderPartsList } from './TrackBorders'
-import { useState } from 'react'
+import { useLayoutEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { useTranslation } from 'react-i18next'
 import {
@@ -92,6 +92,10 @@ export default function TrackPlanPrint({ plan, name, drawingRef, inline = false 
     [format, setFormat] = useState('A4'),
     [orientation, setOrientation] = useState('landscape'),
     [rotation, setRotation] = useState('0')
+  const drawingHeight = (format === 'A3' ? { landscape: 225, portrait: 340 } : { landscape: 145, portrait: 215 })[orientation]
+  const [cameraTools, setCameraTools] = useState(null)
+  const [customAngle, setCustomAngle] = useState(false)
+  const printMemory = useRef(null)
   const [projection, setProjection] = useState('plan2d')
   const [contents, setContents] = useState({
     drawing: true,
@@ -102,24 +106,52 @@ export default function TrackPlanPrint({ plan, name, drawingRef, inline = false 
     legend: false,
     borderList: false,
   })
+  const previewButton = useRef(null)
+  const closeButton = useRef(null)
+  useLayoutEffect(() => {
+    if (inline) return
+    if (open) closeButton.current?.focus()
+    function keys(event) {
+      if (open && event.key === 'Escape') {
+        event.preventDefault()
+        event.stopPropagation()
+        closePreview()
+        return
+      }
+      if (open || event.defaultPrevented || !plan.pieces.length) return
+      if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'p') {
+        event.preventDefault()
+        previewButton.current?.click()
+      }
+    }
+    window.addEventListener('keydown', keys, true)
+    return () => window.removeEventListener('keydown', keys, true)
+  }, [inline, open, plan.pieces.length])
+  function closePreview() {
+    setOpen(false)
+    setSnapshot(null)
+    previewButton.current?.focus()
+  }
   const toggle = (key, value) => setContents((c) => ({ ...c, [key]: value }))
-  const requirements = railRequirements(plan)
-  const materialRows = CARRERA_RAILS.filter((p) => requirements.counts[p.article] > 0)
+  const requirements = open && contents.materialList ? railRequirements(plan) : null
+  const materialRows = requirements ? CARRERA_RAILS.filter((p) => requirements.counts[p.article] > 0) : []
   const hasContents = contents.drawing || contents.materialList || contents.legend || contents.borderList
   const levels = [...new Set(plan.pieces.map((p) => p.level))].sort(),
-    data = traceTrackPlan(plan)
-  const pages = view === 'levels' && (!inline || projection === 'plan2d') ? levels : [null]
+    data = open ? traceTrackPlan(plan) : null
+  const pages = view === 'levels' && (!inline || contents.drawing || contents.legend || contents.borderList) && levels.length && (!inline || projection === 'plan2d') ? levels : [null]
   return (
     <>
       <Button
         type="button"
         variant="outline"
+        ref={previewButton}
+        title={ui('printView') + ' (Ctrl+P)'}
         data-testid="track-print-preview"
         hidden={inline}
         disabled={!plan.pieces.length || busy}
         onClick={openPrint}
       >
-        {t('print.open')}
+        {ui('printView')}
       </Button>
       {snapshotError && <p role="alert">{t3('snapshotError')}</p>}
       {open &&
@@ -130,18 +162,15 @@ export default function TrackPlanPrint({ plan, name, drawingRef, inline = false 
                 ? 'planner-inline-panel track-print-inline bg-white text-black p-5'
                 : 'track-print-portal fixed inset-0 z-[100] bg-white text-black overflow-auto p-5'
             }
+            style={{ '--drawing-height': drawingHeight + 'mm',
+              '--paper-ratio': orientation === 'landscape' ? '1.414' : '0.707' }}
             role={inline ? 'region' : 'dialog'}
-            onKeyDown={(e) => {
-              if (!inline && e.key === 'Escape') {
-                e.stopPropagation()
-                setOpen(false)
-              }
-            }}
             aria-modal={inline ? undefined : true}
             aria-label={t('print.open')}
             data-testid="track-print-dialog"
           >
-            <style>{`@media print { @page {size:${format} ${orientation};margin:10mm} ${inline ? '' : 'body > *:not(.track-print-portal){display:none!important}'} .track-print-portal{position:static!important;overflow:visible!important;padding:0!important;color:#000!important;background:#fff!important;display:block!important} .track-print-portal .print-tools{display:none!important} .track-print-page{break-after:page} .track-print-page:last-child{break-after:auto} .track-print-portal svg{width:100%!important;height:auto!important;max-height:${orientation === 'landscape' ? '145' : '215'}mm!important} .track-print-portal *{print-color-adjust:exact;-webkit-print-color-adjust:exact} }`}</style>
+            <style>{`@media print { @page {size:${format} ${orientation};margin:10mm} ${inline ? '' : 'body > *:not(.track-print-portal){display:none!important}'} .track-print-portal{position:static!important;overflow:visible!important;padding:0!important;color:#000!important;background:#fff!important;display:block!important} .track-print-portal .print-tools{display:none!important} .track-print-page{break-after:page} .track-print-page:last-child{break-after:auto} .track-print-portal svg{width:100%!important;height:auto!important;max-height:${drawingHeight}mm!important} .track-print-portal *{print-color-adjust:exact;-webkit-print-color-adjust:exact} }`}</style>
+            <div className="print-tools print-sidebar">
             {inline && <h2 className="print-tools text-xl font-bold mb-4">{ui('print')}</h2>}
             <div className="print-tools flex flex-wrap gap-3 mb-4 items-center">
               <label hidden={inline && projection !== 'plan2d'}>
@@ -189,7 +218,7 @@ export default function TrackPlanPrint({ plan, name, drawingRef, inline = false 
                   ))}
                 </select>
               </label>
-              <label>
+              <label hidden={view === 'current' || (inline && projection !== 'plan2d')}>
                 {t('graph.rotation')}{' '}
                 <select
                   data-testid="track-print-rotation"
@@ -225,12 +254,12 @@ export default function TrackPlanPrint({ plan, name, drawingRef, inline = false 
               <Button
                 type="button"
                 data-testid="track-print-now"
-                disabled={inline && !hasContents}
+                disabled={busy || (inline && !hasContents)}
                 onClick={async () => {
                   setBusy(true)
                   try {
                     await Promise.all(
-                      [...document.querySelectorAll('.track-print-portal img')].map((img) => img.decode()),
+                      [...document.querySelectorAll('.track-print-snapshot img')].map((img) => img.decode()),
                     )
                     window.print()
                   } catch {
@@ -247,7 +276,8 @@ export default function TrackPlanPrint({ plan, name, drawingRef, inline = false 
                 variant="outline"
                 data-testid="track-print-close"
                 hidden={inline}
-                onClick={() => setOpen(false)}
+                ref={closeButton}
+                onClick={closePreview}
               >
                 {t('print.close')}
               </Button>
@@ -257,13 +287,30 @@ export default function TrackPlanPrint({ plan, name, drawingRef, inline = false 
             {inline && (
               <fieldset className="print-tools planner-print-options">
                 <legend>{ui('contents')}</legend>
-                <p>{ui('choosePrint')}</p>
+                <div className="print-presets">
+                  {['drawingOnly', 'listOnly', 'both'].map((key) => (
+                    <Button key={key} type="button" variant="outline" data-testid={`print-preset-${key}`}
+                      onClick={() => setContents((current) => ({
+                        ...current,
+                        drawing: key !== 'listOnly',
+                        materialList: key !== 'drawingOnly',
+                        legend: false,
+                        borderList: false,
+                      }))}>
+                      {ui(key)}
+                    </Button>
+                  ))}
+                </div>
                 <label>
                   {ui('projection')}{' '}
                   <select
                     data-testid="print-projection"
                     value={projection}
-                    onChange={(e) => setProjection(e.target.value)}
+                    onChange={(e) => {
+                      printMemory.current = null
+                      setCustomAngle(false)
+                      setProjection(e.target.value)
+                    }}
                   >
                     {['plan2d', 'perspective', 'cu', 'top', 'side', 'front'].map((k) => (
                       <option
@@ -276,6 +323,7 @@ export default function TrackPlanPrint({ plan, name, drawingRef, inline = false 
                     ))}
                   </select>
                 </label>
+                <div ref={setCameraTools} />
                 <div className="planner-print-choices">
                   {Object.keys(contents).map((key) => (
                     <label key={key}>
@@ -298,12 +346,16 @@ export default function TrackPlanPrint({ plan, name, drawingRef, inline = false 
                 {!hasContents && <p role="status">{ui('noContents')}</p>}
               </fieldset>
             )}
+            </div>
+            <div className="print-sheets">
             {pages.map((level) => (
               <section key={level ?? 'all'} className="track-print-page space-y-3" data-testid="track-print-page">
                 <h1 className="text-xl font-bold">
                   {name} ·{' '}
-                  {inline && projection !== 'plan2d'
-                    ? ui(projection)
+                  {inline && !contents.drawing && contents.materialList && !contents.legend && !contents.borderList
+                    ? ui('materialList')
+                    : inline && projection !== 'plan2d'
+                    ? ui(customAngle ? 'custom' : projection)
                     : view === 'current'
                       ? t3('currentDrawing')
                       : t(`print.${view}`)}
@@ -319,7 +371,7 @@ export default function TrackPlanPrint({ plan, name, drawingRef, inline = false 
                   (view === 'current' ? (
                     <div
                       className="track-print-snapshot"
-                      style={{ height: orientation === 'landscape' ? '145mm' : '215mm', width: '100%' }}
+                      style={{ height: drawingHeight + 'mm', width: '100%' }}
                     >
                       <img
                         data-testid="track-print-snapshot"
@@ -330,7 +382,10 @@ export default function TrackPlanPrint({ plan, name, drawingRef, inline = false 
                     </div>
                   ) : inline && projection !== 'plan2d' ? (
                     <RoomTrack3D
-                      key={`${projection}-${contents.includeRoom}`}
+                      key={projection}
+                      printTools={cameraTools}
+                      onCustomAngle={setCustomAngle}
+                      viewMemory={printMemory}
                       plan={contents.includeRoom ? plan : { ...plan, roomPlan: undefined }}
                       name={name}
                       printMode
@@ -401,6 +456,7 @@ export default function TrackPlanPrint({ plan, name, drawingRef, inline = false 
                 </p>
               </section>
             ))}
+            </div>
           </div>,
           document.body,
         )}

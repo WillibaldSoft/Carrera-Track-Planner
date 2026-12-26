@@ -2,7 +2,7 @@
 """Fetch fixed-repository release inputs and verify GitHub's asset SHA-256 digests."""
 from pathlib import Path
 import argparse,hashlib,json,os,re,urllib.request
-p=argparse.ArgumentParser();p.add_argument('--tag',default='v1.6.0');p.add_argument('--output',type=Path,required=True);p.add_argument('--asset',action='append',required=True);a=p.parse_args()
+p=argparse.ArgumentParser();p.add_argument('--tag',default='v1.9.0');p.add_argument('--output',type=Path,required=True);p.add_argument('--asset',action='append',required=True);a=p.parse_args()
 if not re.fullmatch(r'v\d+\.\d+\.\d+',a.tag):raise ValueError('Invalid release tag')
 base='https://api.github.com/repos/WillibaldSoft/Carrera-Track-Planner/releases/tags/'+a.tag
 headers={'Accept':'application/vnd.github+json','User-Agent':'Carrera-Installer-Builder'}

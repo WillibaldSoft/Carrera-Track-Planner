@@ -4,8 +4,8 @@ export const LEGACY_CHANNEL = 'racehubos:track-planner:1'
 // Older hosts discard newer top-level and per-rail fields, while native pit
 // metadata remains extensible. Keep snapshots only at this legacy boundary;
 // the editor and native export retain the normal validated plan schema.
-const sceneKeys = ['sceneHeights', 'sceneRamps', 'showElevationLabels']
-const railKeys = ['elevation', 'heightLabelOffset']
+const sceneKeys = ['project', 'sceneHeights', 'sceneRamps', 'showElevationLabels']
+const railKeys = ['circuit', 'elevation', 'heightLabelOffset']
 const pick = (value, keys) => Object.fromEntries(keys.filter((k) => value[k] !== undefined).map((k) => [k, value[k]]))
 export function encodeLegacyRoom(plan) {
   if (!plan) return plan

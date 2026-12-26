@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { trackViewport } from '../addons/track-planner/src/components/trackViewport.js'
+import { trackViewport, followInsertion, zoomAtPointer } from '../addons/track-planner/src/components/trackViewport.js'
 import {
   repeatedTrackPreview,
   placeRepeatedTrackPart,
@@ -65,4 +65,24 @@ test('repeat placement stamps complete switch assemblies and inherits level and 
   assert.equal(result.plan.pieces[0].placement.headingDegrees, 90)
   assert.equal(result.plan.pieces[0].placement.xMm, 400)
   assert.ok(Math.abs(result.plan.pieces[1].placement.yMm - 645) < 1e-8)
+})
+
+test('follow build only pans near the edge, including reverse and oversized rails', () => {
+  const box = [0, 0, 1000, 500]
+  const pan = { x: 10, y: -5 }
+  const rail = { x: 220, y: 120, width: 345, depth: 198 }
+  assert.deepEqual(followInsertion(box, rail, pan), pan)
+  assert.deepEqual(followInsertion(box, { ...rail, x: -30, y: 300 }, pan), { x: -140, y: 53 })
+  assert.deepEqual(followInsertion(box, { ...rail, width: 1200 }, pan), { x: 330, y: -5 })
+})
+
+test('orbit zoom preserves the point under the cursor after pan', () => {
+  const camera = { zoom: 2, pan: { x: 55, y: -20 } }
+  const bounds = { x: -90, y: -30, width: 2000, depth: 900 }
+  const viewport = { width: 970, height: 630 }
+  const before = trackViewport(bounds, viewport, camera.zoom, camera.pan)
+  const next = zoomAtPointer(camera, before, 0.22, 0.85, 3.25)
+  const after = trackViewport(bounds, viewport, next.zoom, next.pan)
+  for (const [i, fraction] of [0.22, 0.85].entries())
+    assert.ok(Math.abs(before[i] + fraction * before[i+2] - after[i] - fraction * after[i+2]) < 1e-8)
 })

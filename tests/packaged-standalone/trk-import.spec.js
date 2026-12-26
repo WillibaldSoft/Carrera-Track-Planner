@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test'
 import path from 'node:path'
-for (const language of ['de','en','fr']) test(`packaged 1.6.0 imports a native Digital 132 TRK and saves (${language})`, async ({page}) => {
+for (const language of ['de','en','fr']) test(`packaged 1.9.0 imports a native Digital 132 TRK and saves (${language})`, async ({page}) => {
   await page.goto('/')
   await page.getByTestId('standalone-language').selectOption(language)
   await page.getByTestId('standalone-new').click()

@@ -1,3 +1,4 @@
+import { projectOptions, circuitMark } from './projectOptions.js'
 import { validateDrawLayer } from './trackDrawLayers.js'
 import { specialTrackGeometry } from './specialTrackGeometry.js'
 import { EXTRA_TRACK_PARTS } from './carreraTrackCatalog.js'
@@ -164,6 +165,7 @@ export function validateTrackPlan(value) {
     if (value.freePlacement === true && !placement) throw new Error('Missing free placement')
     if (placement && value.freePlacement !== true) throw new Error('Unexpected placement')
     return {
+      ...(p.circuit !== undefined ? { circuit: circuitMark(p.circuit) } : {}),
       ...(p.heightLabelOffset !== undefined
         ? { heightLabelOffset: validateHeightLabelOffset(p.heightLabelOffset) }
         : {}),
@@ -227,6 +229,7 @@ export function validateTrackPlan(value) {
     measuredLaneLengthsM: measured,
     geometryProfile: value.geometryProfile ?? 'planner2022',
     startHeadingDegrees: value.startHeadingDegrees ?? 0,
+    ...(value.project !== undefined ? { project: projectOptions(value.project) } : {}),
     ...(value.sceneRamps !== undefined ? { sceneRamps: validateSceneRamps(value.sceneRamps) } : {}),
     ...(value.sceneHeights !== undefined ? { sceneHeights: validateSceneHeights(value.sceneHeights) } : {}),
     ...(value.roomPlan ? { roomPlan: validateRoom(value.roomPlan) } : {}),

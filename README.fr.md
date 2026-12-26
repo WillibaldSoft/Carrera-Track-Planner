@@ -2,6 +2,8 @@
 
 [Deutsch](README.de.md) · [English](README.md) · **Français**
 
+[1.9.0 · Tracé, vue pilote et guide de montage](docs/RELEASE-1.9.0.fr.md)
+
 [1.6.0 · Pose à la souris et bordures](docs/RELEASE-1.6.0.fr.md)
 [1.5.1 · Position des capteurs et marquages](docs/RELEASE-1.5.1.fr.md)
 [1.5.0 · Navigation et stands](docs/RELEASE-1.5.0.fr.md)
@@ -13,9 +15,9 @@
 [1.1.4 · Randstreifen / Shoulders / Bordures](docs/RELEASE-1.1.4.fr.md)
 Planificateur Carrera indépendant, prêt à être examiné pour la future intégration à RaceHubOS. Il possède son propre historique Git, fichier de verrouillage et stockage local. Aucun backend ni base de données RaceHubOS n’est nécessaire.
 
-## Installateurs autonomes directs 1.6.0
+## Installateurs autonomes directs 1.9.0
 
-[Windows x64 Setup.exe](https://github.com/WillibaldSoft/Carrera-Track-Planner/releases/download/v1.6.0/Carrera-Track-Planner-1.6.0-Windows-x64-Setup.exe) · [Debian/Ubuntu amd64 .deb](https://github.com/WillibaldSoft/Carrera-Track-Planner/releases/download/v1.6.0/racehubos-track-planner_1.6.0_amd64.deb)
+[Windows x64 Setup.exe](https://github.com/WillibaldSoft/Carrera-Track-Planner/releases/download/v1.9.0/Carrera-Track-Planner-1.9.0-Windows-x64-Setup.exe) · [Debian/Ubuntu amd64 .deb](https://github.com/WillibaldSoft/Carrera-Track-Planner/releases/download/v1.9.0/racehubos-track-planner_1.9.0_amd64.deb)
 
 Les deux versions complètes incluent l’import `.trk` : Fichiers → Autorennbahnplaner → Importer. [Installation, procédure d’import et limites](docs/DIRECT-INSTALLERS.fr.md). Le setup Windows est publié après les vérifications natives d’installation/désinstallation et les tests `.trk` des paquets.
 

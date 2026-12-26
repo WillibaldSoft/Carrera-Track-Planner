@@ -314,7 +314,7 @@ function inside(p, poly) {
   }
   return result;
 }
-function overlap(a, b) {
+export function overlap(a, b) {
   if (a.some((p) => inside(p, b)) || b.some((p) => inside(p, a))) return true;
   for (let i = 0; i < a.length; i++)
     for (let j = 0; j < b.length; j++) {

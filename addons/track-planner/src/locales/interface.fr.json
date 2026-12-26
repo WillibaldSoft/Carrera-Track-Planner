@@ -1,4 +1,13 @@
 {
+  "drawingOnly": "Circuit",
+  "listOnly": "Liste",
+  "both": "Les deux",
+  "prevRail": "Rail précédent (←)",
+  "nextRail": "Rail suivant (→)",
+  "followBuild": "Suivre la pose",
+  "followHelp": "Déplacer la vue si nécessaire pour garder le nouveau rail visible",
+  "focusRail": "Centrer le rail",
+  "printView": "Imprimer la vue",
   "navigation": "Sections du planificateur",
   "editor": "Circuit",
   "3d": "3D et pentes",

@@ -1,4 +1,13 @@
 {
+  "drawingOnly": "Drawing",
+  "listOnly": "List",
+  "both": "Both",
+  "prevRail": "Previous rail (←)",
+  "nextRail": "Next rail (→)",
+  "followBuild": "Follow build",
+  "followHelp": "Pan when needed to keep the new piece in view",
+  "focusRail": "Focus rail",
+  "printView": "Print current view",
   "navigation": "Planner sections",
   "editor": "Track",
   "3d": "3D & gradients",

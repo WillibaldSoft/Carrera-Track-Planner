@@ -2,7 +2,7 @@
 """Publish only successfully tested installers to the existing release. CI credentials are supplied by GitHub."""
 from pathlib import Path
 import hashlib,json,os,subprocess,zipfile
-repo='WillibaldSoft/Carrera-Track-Planner';tag=os.environ.get('RELEASE_TAG','v1.6.0');version=tag.removeprefix('v');root=Path(__file__).resolve().parents[1];out=root/'publish';out.mkdir(exist_ok=True)
+repo='WillibaldSoft/Carrera-Track-Planner';tag=os.environ.get('RELEASE_TAG','v1.9.0');version=tag.removeprefix('v');root=Path(__file__).resolve().parents[1];out=root/'publish';out.mkdir(exist_ok=True)
 api=lambda p:json.loads(subprocess.check_output(['gh','api','repos/'+repo+'/'+p],text=True))
 release=api('releases/tags/'+tag)
 reports={p.name:json.loads(p.read_text(encoding='utf-8-sig')) for p in out.rglob('*validation.json')}

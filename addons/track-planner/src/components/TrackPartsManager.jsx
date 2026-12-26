@@ -1,3 +1,4 @@
+import { Shopping } from './BuildAssistant'
 import { useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { useTranslation } from 'react-i18next'
@@ -140,6 +141,7 @@ export default function TrackPartsManager({ plan, name, inline = false }) {
               />
             </details>
             <section className="mt-5" data-testid="inventory-print-sheet">
+              <Shopping comparison={comparison} />
               <div className="parts-tools mb-3">
                 <label>
                   {t('inventory.printList')}{' '}

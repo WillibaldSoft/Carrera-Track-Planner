@@ -26,7 +26,7 @@ $info=$null
 for($n=0;$n -lt 40;$n++){
  try{$info=Invoke-RestMethod 'http://127.0.0.1:3186/api/planner-info';break}catch{Start-Sleep -Milliseconds 250}
 }
-if(!$info -or $info.application -ne 'racehubos-track-planner' -or $info.appVersion -ne '1.6.0'){throw 'Desktop shortcut did not start the installed planner'}
+if(!$info -or $info.application -ne 'racehubos-track-planner' -or $info.appVersion -ne '1.9.0'){throw 'Desktop shortcut did not start the installed planner'}
 Stop-Process -Id $info.instancePid -Force
 $env:PLANNER_PACKAGED_APP=$app;$env:PLANNER_SMOKE_DATA_DIR=$data
 & npx.cmd playwright test --config scripts/playwright-packaged.config.mjs
@@ -42,4 +42,4 @@ if(!(Test-Path "$app\user-note.txt")){throw 'Uninstall removed an unrelated user
 if(!(Test-Path $plans) -or (Get-FileHash $plans -Algorithm SHA256).Hash -ne $before){throw 'Uninstall changed saved layouts'}
 if(Test-Path $desktop){throw 'Uninstall left the desktop shortcut'}
 if(Test-Path 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\CarreraTrackPlanner'){throw 'Uninstall left registry registration'}
-@{platform='windows-x64';version='1.6.0';install='passed';protectedFolder='passed';emptyFolder='passed';desktopLaunch='passed';trkImportLanguages=@('de','en','fr');reinstallPreservesData='passed';uninstallPreservesData='passed';nativeWindowsExecution=$true} | ConvertTo-Json | Set-Content -Encoding utf8NoBOM out/windows-validation.json
+@{platform='windows-x64';version='1.9.0';install='passed';protectedFolder='passed';emptyFolder='passed';desktopLaunch='passed';trkImportLanguages=@('de','en','fr');reinstallPreservesData='passed';uninstallPreservesData='passed';nativeWindowsExecution=$true} | ConvertTo-Json | Set-Content -Encoding utf8NoBOM out/windows-validation.json

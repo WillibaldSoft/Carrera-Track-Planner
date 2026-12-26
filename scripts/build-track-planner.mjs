@@ -23,6 +23,7 @@ await fs.writeFile(
 for (const name of ['LICENSE', 'NOTICE']) await fs.copyFile(path.join(root, name), path.join(dist, name))
 await fs.mkdir(path.join(dist, 'LICENSES'), { recursive: true })
 await fs.copyFile(path.join(root, 'LICENSES/Apache-2.0.txt'), path.join(dist, 'LICENSES/Apache-2.0.txt'))
+await fs.copyFile(path.join(root, 'LICENSES/Three-MIT.txt'), path.join(dist, 'LICENSES/Three-MIT.txt'))
 await fs.mkdir(path.join(dist, 'update-guides'), { recursive: true })
 for (const language of ['de', 'en', 'fr'])
   await fs.copyFile(path.join(root, `docs/UPDATES.${language}.md`), path.join(dist, `update-guides/${language}.txt`))

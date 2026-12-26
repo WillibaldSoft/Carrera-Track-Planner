@@ -1,4 +1,13 @@
 {
+  "drawingOnly": "Nur Bahn",
+  "listOnly": "Nur Liste",
+  "both": "Beides",
+  "prevRail": "Vorherige Schiene (←)",
+  "nextRail": "Nächste Schiene (→)",
+  "followBuild": "Bauende folgen",
+  "followHelp": "Bei Bedarf den Ausschnitt zur neu gelegten Schiene verschieben",
+  "focusRail": "Schiene fokussieren",
+  "printView": "Ausschnitt drucken",
   "navigation": "Planerbereiche",
   "editor": "Bahn",
   "3d": "3D & Steigungen",

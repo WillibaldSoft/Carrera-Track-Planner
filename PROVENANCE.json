@@ -599,13 +599,14 @@
     {
       "source": "packages/shared/src/trackPlan.js",
       "export": "vendor/racehubos/shared/src/trackPlan.js",
-      "sha256": "e6a6a9de10381240bc0d49a6b61d5ddf7a69cf7b4f0be82dce1fec0fab261632",
-      "localAdaptation": "Optional sceneHeights, sceneRamps, per-piece elevation and rail-local heightLabelOffset, plus showElevationLabels, validated and retained in native plans."
+      "sha256": "68c6d1c1960784f63cd47dc04d7f595493b4e180315fc8fafed1e1c5b699b567",
+      "localAdaptation": "Optional sceneHeights, sceneRamps, per-piece elevation and rail-local heightLabelOffset, plus showElevationLabels, validated and retained in native plans. Also preserves project views, scenery and per-rail circuit markers."
     },
     {
       "source": "packages/shared/src/trackPlannerTools.js",
       "export": "vendor/racehubos/shared/src/trackPlannerTools.js",
-      "sha256": "f30dd0e2b5766139fdf3c98bbf97169dfdf2a11980ae9373fb82577c1a38f9b5"
+      "sha256": "b00c7c6ab1a2c740fcad87ca9c5eec0ab7861fa220c717b87fd425a06e84fdc6",
+      "localAdaptation": "Expose the existing polygon overlap test to the catalogue preview."
     },
     {
       "source": "packages/shared/src/trackRectangleSelection.js",
@@ -624,6 +625,7 @@
     }
   ],
   "plannerOwnedAdditions": [
+    "vendor/racehubos/shared/src/projectOptions.js",
     "vendor/racehubos/shared/src/roomFootprint.js",
     "addons/track-planner/src/components/RoomPlanPreview.jsx (adapted from vendor/racehubos/ui/components/tracks/SavedRoomPlan.jsx)",
     "vendor/racehubos/shared/src/roomTrackFit.js"

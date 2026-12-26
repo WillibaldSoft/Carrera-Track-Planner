@@ -9,7 +9,7 @@ Unicode true
 !error "OUTPUT is required"
 !endif
 !ifndef APP_VERSION
-!define APP_VERSION "1.6.0"
+!define APP_VERSION "1.9.0"
 !endif
 Name "Carrera Track Planner ${APP_VERSION}"
 OutFile "${OUTPUT}"

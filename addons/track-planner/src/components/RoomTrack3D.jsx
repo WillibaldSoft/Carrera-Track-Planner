@@ -1,5 +1,6 @@
 import { cuSideCamera } from './cuSideCamera'
 import { shiftRampArea, shiftRampAreaByParts } from './rampSuggestions.js'
+import { createPortal } from 'react-dom'
 import { Focus } from 'lucide-react'
 import { suggestRampLengths } from './rampSuggestions.js'
 import { DEFAULT_RAMPS } from './rampProfiles.js'
@@ -10,7 +11,7 @@ import { Button } from '@core/components/ui/button'
 import TrackImageExport from './PlannerImageExport'
 import { UnitDetails, FuelDetail, SwitchDiodeDetails } from '@core/components/tracks/TrackUnitDetails'
 import { PitSwitchDetail } from '@core/components/tracks/PitSwitchDetail'
-import { trackViewport } from './trackViewport'
+import { trackViewport, zoomAtPointer } from './trackViewport'
 import { buildRoomScene, projectRoomScene, projectedTrackBounds } from './roomScene3d.js'
 const baseCameraViews = {
   perspective: { yaw: -35, pitch: 55 },
@@ -45,8 +46,13 @@ export default function RoomTrack3D({
   onEditor,
   onRoom,
   onChange,
+  drawingRef,
+  viewMemory,
+  onSelect,
   initialSelected = 0,
   printMode = false,
+  printTools,
+  onCustomAngle,
   cameraPreset = 'perspective',
 }) {
   const cuView = useMemo(() => cuSideCamera(plan), [plan])
@@ -54,7 +60,8 @@ export default function RoomTrack3D({
   const { t: ui } = useTranslation('plannerInterface')
   const { t } = useTranslation('planner3D'),
     id = 'scene-' + useId().replaceAll(':', ''),
-    svgRef = useRef(null),
+    localSvg = useRef(null),
+    svgRef = drawingRef ?? localSvg,
     drag = useRef(null)
   const [targetSlope, setTargetSlope] = useState(() => {
     const current = suggestRampLengths(plan)
@@ -73,12 +80,20 @@ export default function RoomTrack3D({
   const [shiftStep, setShiftStep] = useState(100)
   const [shiftUnit, setShiftUnit] = useState('mm')
   const [heightRail, setHeightRail] = useState(Math.max(0, initialSelected))
-  const [camera, setCamera] = useState(() => ({ ...initial, ...cameraViews[cameraPreset] })),
-    [settings, setSettings] = useState({ walls: true, cutaway: true, obstacles: true, labels: true, dimensions: true }),
+  const [camera, setCamera] = useState(() => viewMemory?.current?.camera ?? { ...initial, ...cameraViews[cameraPreset] }),
+    [settings, setSettings] = useState(() => viewMemory?.current?.settings ?? { walls: true, cutaway: true, obstacles: true, labels: true, dimensions: true }),
     [viewport, setViewport] = useState({ width: 1000, height: 700 })
   useEffect(() => {
-    setCamera({ ...initial, ...cameraViews[cameraPreset] })
-  }, [cameraPreset])
+    if (viewMemory) viewMemory.current = { camera, settings }
+  }, [camera, settings, viewMemory])
+  function chooseRail(index) {
+    setHeightRail(index)
+    onSelect?.(index)
+  }
+  const preset = cameraViews[cameraPreset]
+  useEffect(() => {
+    onCustomAngle?.(camera.pitch !== preset.pitch || camera.yaw !== preset.yaw)
+  }, [camera.pitch, camera.yaw, preset.pitch, preset.yaw, onCustomAngle])
   const height = plan.sceneHeights ?? DEFAULT_SCENE_HEIGHTS
   const rampSettings = plan.sceneRamps ?? DEFAULT_RAMPS
   const selectedPiece = plan.pieces[heightRail]
@@ -125,31 +140,51 @@ export default function RoomTrack3D({
     [plan, shiftStep, shiftUnit],
   )
   const selectedCrossing = scene.crossingMeasures.find((c) => c.upperRail === heightRail)
-  const fittedBounds = printMode ? projected.bounds : projectedTrackBounds(projected)
+  const fittedBounds = useMemo(() => printMode ? projected.bounds : projectedTrackBounds(projected), [projected, printMode])
+  function focusRail() {
+    const items = projected.items.filter((item) => item.rail === heightRail)
+    if (!items.length) return
+    const rail = projectedTrackBounds({ ...projected, items })
+    const full = trackViewport(fittedBounds, viewport)
+    setCamera((c) => ({
+      ...c,
+      zoom: clamp(Math.min(full[2] / (rail.width + 350), full[3] / (rail.depth + 350)), 1, 8),
+      pan: {
+        x: rail.x + rail.width / 2 - fittedBounds.x - fittedBounds.width / 2,
+        y: rail.y + rail.depth / 2 - fittedBounds.y - fittedBounds.depth / 2,
+      },
+    }))
+  }
   const box = trackViewport(fittedBounds, viewport, camera.zoom, camera.pan)
   const [rampsOpen, setRampsOpen] = useState(false)
   useEffect(() => {
     const svg = svgRef.current
     if (!svg) return
     const update = () => {
+      // Preserve the preview viewBox while the browser lays out the physical sheet.
+      if (printMode && window.matchMedia('print').matches) return
       const b = svg.getBoundingClientRect()
-      setViewport({ width: b.width, height: b.height })
+      setViewport((v) => v.width === b.width && v.height === b.height ? v : { width: b.width, height: b.height })
     }
     update()
     const ro = new ResizeObserver(update)
     ro.observe(svg)
     const wheel = (e) => {
       e.preventDefault()
-      setCamera((c) => ({ ...c, zoom: clamp(c.zoom * Math.exp(-e.deltaY * 0.0015), 0.3, 8) }))
+      const rect = svg.getBoundingClientRect()
+      const x = (e.clientX - rect.left) / rect.width
+      const y = (e.clientY - rect.top) / rect.height
+      setCamera((c) => zoomAtPointer(c, trackViewport(fittedBounds, rect, c.zoom, c.pan),
+        x, y, clamp(c.zoom * Math.exp(-e.deltaY * 0.0015), 0.3, 8)))
     }
     svg.addEventListener('wheel', wheel, { passive: false })
     return () => {
       ro.disconnect()
       svg.removeEventListener('wheel', wheel)
     }
-  }, [])
+  }, [fittedBounds, svgRef, printMode])
   function reset() {
-    setCamera({ ...initial, pan: { x: 0, y: 0 } })
+    setCamera({ ...initial, ...preset })
   }
   function art(item) {
     const housing = item.kind === 'unit-top',
@@ -181,6 +216,31 @@ export default function RoomTrack3D({
   }
   return (
     <section data-testid="room-track-3d" className={`planner-3d-pane ${printMode ? 'planner-print-3d' : ''}`}>
+      {printMode && printTools && createPortal(
+        <div className="print-camera" data-testid="print-camera">
+          {['yaw', 'pitch', 'zoom'].map((key) => {
+            const min = key === 'yaw' ? -180 : key === 'pitch' ? 0 : 30
+            const max = key === 'yaw' ? 180 : key === 'pitch' ? 90 : 800
+            const factor = key === 'zoom' ? 100 : 1
+            const value = Math.round(camera[key] * factor)
+            return (
+              <label key={key}>
+                <span>{t(key)}</span>
+                <input type="range" min={min} max={max} value={value}
+                  data-testid={`print-camera-${key}`}
+                  onChange={(e) => {
+                    const next = Number(e.target.value) / factor
+                    setCamera((c) => ({ ...c, [key]: next }))
+                  }} />
+                <output>{value}{key === 'zoom' ? '%' : '°'}</output>
+              </label>
+            )
+          })}
+          <p>{t('interaction')}</p>
+          <Button type="button" variant="outline" data-testid="print-camera-reset" onClick={reset}>
+            {t('reset')}
+          </Button>
+        </div>, printTools)}
       <div className="planner-3d-controls" role="toolbar" aria-label={t('controls')}>
         <label>
           {ui('projection')}{' '}
@@ -216,6 +276,8 @@ export default function RoomTrack3D({
           <Focus size={16} aria-hidden="true" />
           {t('center')}
         </Button>
+        <Button type="button" data-testid="three-focus-rail" variant="outline" disabled={!selectedPiece}
+          onClick={focusRail}>{selectedPiece ? `${ui('focusRail')} · ${heightRail + 1}` : ui('focusRail')}</Button>
         <Button type="button" data-testid="three-back-editor" variant="outline" onClick={onEditor}>
           {t('editor')}
         </Button>
@@ -251,6 +313,8 @@ export default function RoomTrack3D({
             />
           </label>
         ))}
+      </div>
+      <aside className="scene-tools">
         <details data-testid="three-display-settings">
           <summary>{t('display')}</summary>
           <div className="planner-3d-settings">
@@ -312,7 +376,7 @@ export default function RoomTrack3D({
                 <select
                   data-testid="three-height-rail"
                   value={heightRail}
-                  onChange={(e) => setHeightRail(Number(e.target.value))}
+                  onChange={(e) => chooseRail(Number(e.target.value))}
                 >
                   {plan.pieces.map((p, i) => (
                     <option key={i} value={i}>
@@ -385,7 +449,7 @@ export default function RoomTrack3D({
               {plan.pieces.flatMap((p, i) =>
                 p.elevation
                   ? [
-                      <button type="button" key={i} data-testid="three-height-point" onClick={() => setHeightRail(i)}>
+                      <button type="button" key={i} data-testid="three-height-point" onClick={() => chooseRail(i)}>
                         {t('rail')} {i + 1}: {p.elevation.heightMm} mm {p.elevation.flat ? '—' : ''}
                       </button>,
                     ]
@@ -403,7 +467,6 @@ export default function RoomTrack3D({
             )}
           </div>
         </details>
-      </div>
       <p className="text-xs">
         {t('interaction')} · {t('levels', { height: scene.clearance, spacing: scene.levelHeight })}
       </p>
@@ -446,7 +509,7 @@ export default function RoomTrack3D({
                   setShiftStep(n)
               }}
             />{' '}
-            mm
+            {shiftUnit === 'mm' ? 'mm' : ''}
           </label>
           <p className="text-xs">{t('shiftHelp')}</p>
           <table className="planner-ramp-table">
@@ -464,8 +527,8 @@ export default function RoomTrack3D({
             <tbody>
               {suggestion.directions.map((r) => (
                 <tr key={r.key} data-testid={`three-suggestion-${r.up ? 'ascent' : 'descent'}`}>
-                  <td>{t(r.up ? 'ascent' : 'descent')}</td>
-                  <td>
+                  <td data-label={t('ramp')}>{t(r.up ? 'ascent' : 'descent')}</td>
+                  <td data-label={t('targetSlope')}>
                     <input
                       type="number"
                       min="1"
@@ -482,12 +545,12 @@ export default function RoomTrack3D({
                     />
                     {!validTarget(r.up ? 'ascent' : 'descent') && <p role="alert">{t('invalidPercent')}</p>}
                   </td>
-                  <td>{Math.round(r.lengthMm)} mm</td>
-                  <td>{r.currentMaxPercent.toFixed(1)} %</td>
-                  <td>
+                  <td data-label={t('actualLength')}>{Math.round(r.lengthMm)} mm</td>
+                  <td data-label={t('currentMax')}>{r.currentMaxPercent.toFixed(1)} %</td>
+                  <td data-label={t('suggestedMax')}>
                     {r.maxPercent.toFixed(1)} % {r.limited && <span>{t('limited')}</span>}
                   </td>
-                  <td>
+                  <td data-label={t('affectedRails')}>
                     <span data-testid={`three-affected-${r.up ? 'ascent' : 'descent'}`}>{r.rails.join(', ')}</span>
                     <div className="planner-ramp-shift-controls">
                       {[-1, 1].map((sign, i) => (
@@ -512,7 +575,7 @@ export default function RoomTrack3D({
                       </span>
                     </div>
                   </td>
-                  <td>
+                  <td data-label={t('applySuggestion')}>
                     <Button
                       type="button"
                       disabled={suggestion.custom || !validTarget(r.up ? 'ascent' : 'descent')}
@@ -577,6 +640,10 @@ export default function RoomTrack3D({
           {t('noRoom')}
         </p>
       )}
+      <p className="text-xs" data-testid="three-model-note">
+        {t('note')}
+      </p>
+      </aside>
       <TrackImageExport className="planner-3d-export" name={`${name || 'Carrera'}-3D`}>
         <svg
           ref={svgRef}
@@ -609,6 +676,7 @@ export default function RoomTrack3D({
             const dx = e.clientX - d.x,
               dy = e.clientY - d.y
             if (Math.abs(dx) + Math.abs(dy) > 4) d.moved = true
+            if (!d.moved) return
             if (d.pan)
               setCamera({
                 ...d.camera,
@@ -627,7 +695,7 @@ export default function RoomTrack3D({
           onPointerUp={(e) => {
             if (drag.current && !drag.current.moved) {
               const rail = drag.current.rail
-              if (rail !== null && rail !== '') setHeightRail(Number(rail))
+              if (!printMode && rail !== null && rail !== '') chooseRail(Number(rail))
             }
             drag.current = null
           }}
@@ -641,7 +709,7 @@ export default function RoomTrack3D({
               else
                 setCamera((c) => ({
                   ...c,
-                  yaw: c.yaw + (e.key === 'ArrowRight' ? 5 : e.key === 'ArrowLeft' ? -5 : 0),
+                  yaw: ((c.yaw + (e.key === 'ArrowRight' ? 5 : e.key === 'ArrowLeft' ? -5 : 0) + 540) % 360) - 180,
                   pitch: clamp(c.pitch + (e.key === 'ArrowUp' ? 5 : e.key === 'ArrowDown' ? -5 : 0), 0, 90),
                   zoom: clamp(c.zoom * (e.key === '+' ? 1.2 : e.key === '-' ? 1 / 1.2 : 1), 0.3, 8),
                 }))
@@ -656,14 +724,16 @@ export default function RoomTrack3D({
                 key={item.id}
                 data-3d-kind={item.kind}
                 data-3d-rail={item.rail}
-                data-height-selected={item.rail === heightRail ? 'true' : undefined}
+                data-height-selected={!printMode && item.rail === heightRail ? 'true' : undefined}
                 d={path(item.points) + 'Z'}
                 fill={shade(item.color, item)}
                 fillOpacity={item.kind === 'wall' ? 0.55 : 1}
                 stroke={
-                  item.mesh ? 'none' : item.kind === 'wall' ? '#9aaabd' : item.kind === 'floor' ? '#d2cabe' : '#1e293b'
+                  item.mesh ? shade(item.color, item) : item.kind === 'wall' ? '#9aaabd' : item.kind === 'floor' ? '#d2cabe' : '#1e293b'
                 }
-                strokeWidth={item.kind === 'wall' ? 5 : item.kind === 'floor' ? 2 : 1}
+                vectorEffect={item.mesh ? 'non-scaling-stroke' : undefined}
+                strokeLinejoin={item.mesh ? 'round' : undefined}
+                strokeWidth={item.mesh ? 0.8 : item.kind === 'wall' ? 5 : item.kind === 'floor' ? 2 : 1}
               />
             ) : item.render === 'line' ? (
               <path
@@ -697,9 +767,6 @@ export default function RoomTrack3D({
           )}
         </svg>
       </TrackImageExport>
-      <p className="text-xs" data-testid="three-model-note">
-        {t('note')}
-      </p>
     </section>
   )
 }

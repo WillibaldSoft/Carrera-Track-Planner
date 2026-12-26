@@ -12,10 +12,10 @@ on:
 permissions:
   contents: read
 env:
-  RELEASE_TAG: v1.6.0
+  RELEASE_TAG: v1.9.0
 jobs:
   windows:
-    if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[publish-installers-1.6.0]')
+    if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[publish-installers-1.9.0]')
     runs-on: windows-2022
     timeout-minutes: 25
     steps:
@@ -35,18 +35,18 @@ jobs:
           choco install nsis --yes --no-progress
           if ($LASTEXITCODE -ne 0) { throw 'NSIS installation failed' }
           $nsis = 'C:\Program Files (x86)\NSIS'
-          python scripts/build-windows-installer.py --windows-zip inputs/RaceHubOS-Streckenplaner-Windows-x64.zip --makensis "$nsis\makensis.exe" --nsis-license scripts/windows/NSIS-LICENSE.txt --output out/Carrera-Track-Planner-1.6.0-Windows-x64-Setup.exe
+          python scripts/build-windows-installer.py --windows-zip inputs/RaceHubOS-Streckenplaner-Windows-x64.zip --makensis "$nsis\makensis.exe" --nsis-license scripts/windows/NSIS-LICENSE.txt --output out/Carrera-Track-Planner-1.9.0-Windows-x64-Setup.exe
           if ($LASTEXITCODE -ne 0) { throw 'Setup build failed' }
       - name: Native setup, shortcut, TRK import, reinstall and uninstall
         shell: pwsh
-        run: ./scripts/windows/verify-native-installer.ps1 -Setup "$PWD\out\Carrera-Track-Planner-1.6.0-Windows-x64-Setup.exe"
+        run: ./scripts/windows/verify-native-installer.ps1 -Setup "$PWD\out\Carrera-Track-Planner-1.9.0-Windows-x64-Setup.exe"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: windows-installer
           path: out/*
           if-no-files-found: error
   linux:
-    if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[publish-installers-1.6.0]')
+    if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[publish-installers-1.9.0]')
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
@@ -60,15 +60,15 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          python scripts/download-installer-inputs.py --tag "$RELEASE_TAG" --output inputs --asset racehubos-track-planner_1.6.0_amd64.deb
-          sudo apt-get install -y ./inputs/racehubos-track-planner_1.6.0_amd64.deb
+          python scripts/download-installer-inputs.py --tag "$RELEASE_TAG" --output inputs --asset racehubos-track-planner_1.9.0_amd64.deb
+          sudo apt-get install -y ./inputs/racehubos-track-planner_1.9.0_amd64.deb
       - name: TRK import in the complete installed Debian program
         env:
           PLANNER_PACKAGED_APP: /opt/racehubos-track-planner
         run: |
           npx playwright test --config scripts/playwright-packaged.config.mjs
           mkdir -p out
-          python -c "import json,pathlib;pathlib.Path('out/linux-validation.json').write_text(json.dumps({'platform':'linux-amd64','version':'1.6.0','debInstallation':'passed','trkImportLanguages':['de','en','fr']}))"
+          python -c "import json,pathlib;pathlib.Path('out/linux-validation.json').write_text(json.dumps({'platform':'linux-amd64','version':'1.9.0','debInstallation':'passed','trkImportLanguages':['de','en','fr']}))"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: linux-validation

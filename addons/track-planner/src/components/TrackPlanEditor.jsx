@@ -1,3 +1,8 @@
+import Engineering from './Engineering'
+import { lazy, Suspense } from 'react'
+const Perspective = lazy(() => import('./Perspective'))
+import { History, useDraft } from './BuildAssistant'
+import { useWords } from './studio'
 import PitLanePlanner from './PitLanePlanner'
 import TrackPartsManager from './TrackPartsManager'
 import TrackPlanPrint from './TrackPlanPrint'
@@ -46,7 +51,17 @@ export default function TrackPlanEditor({
   const { t } = useTranslation('tracks')
   const { t: t3 } = useTranslation('planner3D')
   const { t: ui } = useTranslation('plannerInterface')
+  const words = useWords()
+  const draftFailed = useDraft(value, trackName)
+  const sections = {
+    engineering: words('Technik & Aufbau', 'Engineering & build', 'Technique & montage'),
+    world: words('Fahrerblick', 'Driver view', 'Vue pilote'),
+    history: words('Stände', 'Versions', 'Versions'),
+  }
   const fileInput = useRef(null)
+  const editorDrawing = useRef(null)
+  const sceneDrawing = useRef(null)
+  const sceneView = useRef(null)
   const [selected, setSelected] = useState(-1)
   const [mode, setMode] = useState(() => (!value?.pieces.length && !value?.roomPlan ? 'room' : 'editor'))
   const [past, setPast] = useState([])
@@ -322,20 +337,53 @@ export default function TrackPlanEditor({
         </div>
       </header>
       <nav className="planner-main-navigation" aria-label={ui('navigation')} data-testid="planner-main-navigation">
-        {['editor', '3d', 'room', 'pit', 'parts', 'print', 'files'].map((section) => (
+        {['editor', '3d', 'room', 'pit', 'parts', 'print', 'files', ...Object.keys(sections)].map((section) => (
           <Button
             key={section}
+            disabled={['world', 'engineering'].includes(section) && !plan.pieces.length}
             type="button"
             variant={mode === section ? 'secondary' : 'ghost'}
             aria-current={mode === section ? 'page' : undefined}
             data-testid={`planner-nav-${section}`}
             onClick={() => setMode(section)}
           >
-            {ui(section)}
+            {sections[section] ?? ui(section)}
           </Button>
         ))}
+        {(mode === 'editor' || mode === '3d') && (
+          <TrackPlanPrint
+            key={mode}
+            plan={plan}
+            name={trackName}
+            drawingRef={mode === '3d' ? sceneDrawing : editorDrawing}
+          />
+        )}
       </nav>
       <div className="planner-body">
+        {draftFailed && (
+          <p role="alert">
+            {words('Automatische Sicherung fehlgeschlagen', 'Autosave failed', 'Échec de la sauvegarde')}
+          </p>
+        )}
+        {mode === 'engineering' && plan.pieces.length > 0 && (
+          <Engineering plan={plan} name={trackName} selected={selected} update={update} />
+        )}
+        {mode === 'world' && (
+          <Suspense fallback={<p>3D …</p>}>
+            <Perspective plan={plan} update={update} name={trackName} />
+          </Suspense>
+        )}
+        {mode === 'history' && (
+          <History
+            plan={plan}
+            name={trackName}
+            restore={(p) => {
+              update(p)
+              setSelected(-1)
+              setMode('editor')
+            }}
+          />
+        )}
         {mode === 'pit' && (
           <PitLanePlanner plan={plan} selected={selected} onChange={update} onEditor={() => setMode('editor')} />
         )}
@@ -369,6 +417,7 @@ export default function TrackPlanEditor({
             </div>
           )}
           <GraphicalTrackEditor
+            drawingRef={editorDrawing}
             plan={plan}
             selected={selected}
             onSelect={setSelected}
@@ -388,6 +437,9 @@ export default function TrackPlanEditor({
         </div>
         {mode === '3d' && (
           <RoomTrack3D
+            drawingRef={sceneDrawing}
+            viewMemory={sceneView}
+            onSelect={setSelected}
             initialSelected={selected}
             onChange={update}
             plan={plan}
