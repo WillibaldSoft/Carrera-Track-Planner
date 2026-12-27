@@ -2,96 +2,101 @@
 
 [Deutsch](README.de.md) · [English](README.md) · **Français**
 
-[1.9.0 · Tracé, vue pilote et guide de montage](docs/RELEASE-1.9.0.fr.md)
+Dessinez votre circuit Carrera dans la pièce, vérifiez la visibilité depuis le poste de pilotage et imprimez le plan de montage à taille réelle.
 
-[1.6.0 · Pose à la souris et bordures](docs/RELEASE-1.6.0.fr.md)
-[1.5.1 · Position des capteurs et marquages](docs/RELEASE-1.5.1.fr.md)
-[1.5.0 · Navigation et stands](docs/RELEASE-1.5.0.fr.md)
-[1.4.0 · Gradients & direct updates](docs/RELEASE-1.4.0.fr.md)
-[1.3.0 · 3D ramps](docs/RELEASE-1.3.0.fr.md)
-[1.2.0 · Updates](docs/RELEASE-1.2.0.fr.md) · [Guide](docs/UPDATES.fr.md)
-[1.1.6 · Ebenen-Checkboxen / Layer checkboxes / Cases par calque](docs/RELEASE-1.1.6.fr.md)
-[1.1.5 · Ebenen ausblenden / Layer visibility / Visibilité des calques](docs/RELEASE-1.1.5.fr.md)
-[1.1.4 · Randstreifen / Shoulders / Bordures](docs/RELEASE-1.1.4.fr.md)
-Planificateur Carrera indépendant, prêt à être examiné pour la future intégration à RaceHubOS. Il possède son propre historique Git, fichier de verrouillage et stockage local. Aucun backend ni base de données RaceHubOS n’est nécessaire.
+[![Télécharger · Windows  ·  EXE](docs/downloads/windows.svg)](https://github.com/WillibaldSoft/Carrera-Track-Planner/releases/download/v1.9.0/Carrera-Track-Planner-1.9.0-Windows-x64-Setup.exe) [![Télécharger · Linux  ·  DEB](docs/downloads/linux.svg)](https://github.com/WillibaldSoft/Carrera-Track-Planner/releases/download/v1.9.0/racehubos-track-planner_1.9.0_amd64.deb) [![Télécharger · RaceHubOS  ·  JSON](docs/downloads/addon.svg)](https://github.com/WillibaldSoft/Carrera-Track-Planner/releases/download/v1.9.0/track-planner.racehub-addon.json)
 
-## Installateurs autonomes directs 1.9.0
+[![Le Fröhlichring en vue pilote 3D](docs/screenshots/v1.9.0/fr/perspective.jpg)](docs/screenshots/v1.9.0/fr/perspective.jpg)
 
-[Windows x64 Setup.exe](https://github.com/WillibaldSoft/Carrera-Track-Planner/releases/download/v1.9.0/Carrera-Track-Planner-1.9.0-Windows-x64-Setup.exe) · [Debian/Ubuntu amd64 .deb](https://github.com/WillibaldSoft/Carrera-Track-Planner/releases/download/v1.9.0/racehubos-track-planner_1.9.0_amd64.deb)
+## Télécharger · 1.9.0
 
-Les deux versions complètes incluent l’import `.trk` : Fichiers → Autorennbahnplaner → Importer. [Installation, procédure d’import et limites](docs/DIRECT-INSTALLERS.fr.md). Le setup Windows est publié après les vérifications natives d’installation/désinstallation et les tests `.trk` des paquets.
+| Version autonome · Windows x64 | Version autonome · Linux amd64 | Pour RaceHubOS |
+| :--- | :--- | :--- |
+| [**↓ Installer sous Windows (.exe)**](https://github.com/WillibaldSoft/Carrera-Track-Planner/releases/download/v1.9.0/Carrera-Track-Planner-1.9.0-Windows-x64-Setup.exe) | [**↓ Paquet Linux (.deb)**](https://github.com/WillibaldSoft/Carrera-Track-Planner/releases/download/v1.9.0/racehubos-track-planner_1.9.0_amd64.deb) | [**↓ Télécharger le module (.json)**](https://github.com/WillibaldSoft/Carrera-Track-Planner/releases/download/v1.9.0/track-planner.racehub-addon.json) |
 
-## Démarrer
+**Version autonome.** La version autonome fonctionne hors ligne et conserve les circuits et le stock sur votre ordinateur. Lancez le fichier EXE sous Windows ou ouvrez le paquet DEB avec le gestionnaire de logiciels de Debian, Ubuntu ou Linux Mint.
 
-Prérequis : **Node 22.13+** et npm.
+**Pour RaceHubOS.** Pour une installation compatible de RaceHubOS, utilisez le fichier `track-planner.racehub-addon.json`. Le transfert des secteurs reste expérimental.
+
+Versions portables · [Windows x64 ZIP](https://github.com/WillibaldSoft/Carrera-Track-Planner/releases/download/v1.9.0/RaceHubOS-Streckenplaner-Windows-x64.zip) · [Linux x64 TAR.GZ](https://github.com/WillibaldSoft/Carrera-Track-Planner/releases/download/v1.9.0/RaceHubOS-Streckenplaner-Linux-x64.tar.gz)
+
+[Installation et import](docs/DIRECT-INSTALLERS.fr.md) · [Sommes de contrôle](https://github.com/WillibaldSoft/Carrera-Track-Planner/releases/download/v1.9.0/SHA256SUMS) · [Tous les téléchargements](https://github.com/WillibaldSoft/Carrera-Track-Planner/releases/tag/v1.9.0)
+
+## De la pièce au premier tour
+
+1. **Définissez la pièce.** Choisissez une pièce enregistrée ou dessinez-en une nouvelle. Ajoutez les renfoncements et excluez les zones occupées par une cheminée ou un autre obstacle. La recherche de circuits tient compte de ces contours.
+2. **Construisez le circuit.** Gardez la Control Unit en place. Posez la ligne de départ, les aiguillages et les deux postes de ravitaillement séparément ou utilisez l’assistant des stands. Faites glisser la souris sur les flèches latérales pour ajouter ou retirer plusieurs bordures en un geste.
+3. **Fermez le circuit.** Sélectionnez deux extrémités libres au même niveau. Vérifiez l’aperçu et les pièces manquantes avant de valider. La recherche combine jusqu’à quatre droites, fractions de droite ou courbes plates.
+4. **Comparez les variantes.** Enregistrez une version, modifiez le tracé et comparez les deux plans côte à côte. Indiquez le prix des pièces manquantes dans la liste de courses.
+
+**Modifiez les rails.** Le rail choisi suit le pointeur. Accrochez-le à une extrémité ou placez-le au centre pour remplacer un rail. La pose répétée garde la pièce sélectionnée. Utilisez Ctrl + molette pour zoomer et Échap pour quitter la pose.
+
+### Importer un circuit existant
+
+Ouvrez **Fichiers → Autorennbahnplaner → Importer**, choisissez un fichier `.trk` et vérifiez le tracé. Nommez le circuit, enregistrez-le et exportez une sauvegarde JSON.
+
+L’import prend en charge le format texte Digital 132 connu. Des tronçons supplémentaires, des hauteurs ou des détails des stands peuvent manquer. La compatibilité avec toutes les variantes d’Autorennbahnplaner 2.0 reste à confirmer. Les plans Softyroyal compatibles sont également acceptés.
+
+## Galerie de captures
+
+Cliquez sur une image pour l’afficher en pleine résolution.
+
+| Choisir les rails dans le catalogue | Prévisualiser la fermeture du circuit |
+| :--- | :--- |
+| [![Choisir les rails dans le catalogue](docs/screenshots/v1.9.0/fr/editor.jpg)](docs/screenshots/v1.9.0/fr/editor.jpg) | [![Prévisualiser la fermeture du circuit](docs/screenshots/v1.9.0/fr/gap.jpg)](docs/screenshots/v1.9.0/fr/gap.jpg) |
+
+| Comparer deux versions du tracé | Repérer les rails masqués depuis le poste de pilotage |
+| :--- | :--- |
+| [![Comparer deux versions du tracé](docs/screenshots/v1.9.0/fr/history.jpg)](docs/screenshots/v1.9.0/fr/history.jpg) | [![Repérer les rails masqués depuis le poste de pilotage](docs/screenshots/v1.9.0/fr/visibility.jpg)](docs/screenshots/v1.9.0/fr/visibility.jpg) |
+
+| Placer les alimentations et les secteurs | Vérifier les pentes et les hauteurs libres |
+| :--- | :--- |
+| [![Placer les alimentations et les secteurs](docs/screenshots/v1.9.0/fr/wiring.jpg)](docs/screenshots/v1.9.0/fr/wiring.jpg) | [![Vérifier les pentes et les hauteurs libres](docs/screenshots/v1.9.0/fr/profile.jpg)](docs/screenshots/v1.9.0/fr/profile.jpg) |
+
+| Consulter les étapes de montage | Aligner les feuilles avec les repères de coupe |
+| :--- | :--- |
+| [![Consulter les étapes de montage](docs/screenshots/v1.9.0/fr/book.jpg)](docs/screenshots/v1.9.0/fr/book.jpg) | [![Aligner les feuilles avec les repères de coupe](docs/screenshots/v1.9.0/fr/scale.jpg)](docs/screenshots/v1.9.0/fr/scale.jpg) |
+
+## Du poste de pilotage au montage
+
+**3D et visibilité.** Réglez la position et la hauteur des yeux. Le contrôle de visibilité indique en rouge les centres de rails masqués. Choisissez une voie et une vitesse pour parcourir le circuit ou mémorisez un angle de vue pour l’impression.
+
+**Technique.** Contrôlez les rampes et les hauteurs libres sur le profil altimétrique. Placez les capteurs, les secteurs et les alimentations. Le schéma de câblage ne permet pas de valider le fonctionnement électrique.
+
+**Impression.** Le guide de montage réunit les niveaux, la liste des pièces et les étapes numérotées. Pour des gabarits à taille réelle, imprimez en A4 ou A3 à 100 % sans ajustement automatique. Mesurez la ligne témoin de 100 mm avant d’assembler les feuilles.
+
+**Enregistrez et exportez.** Déplacez les étiquettes de hauteur sur le plan. Leur position est conservée à l’impression et dans les exports PDF vectoriel, PNG et SVG.
+
+## Guides
+
+[Conception et impression](docs/PLANNING-1.7-1.9.fr.md) · [Contours de la pièce](docs/ROOM-FOOTPRINT.fr.md) · [Stands et alignement parallèle](docs/CU-PIT-PARALLEL.fr.md) · [Accessoires](docs/AUTOMATIC-ACCESSORIES.fr.md) · [Mises à jour et restauration](docs/UPDATES.fr.md) · [Galerie en pleine résolution](docs/RELEASE-1.9.0.fr.md)
+
+<details>
+<summary>Lancer depuis les sources</summary>
+
+Utilisez Node.js 22.13 ou une version ultérieure et npm dans le dossier du projet. L’application locale s’ouvre sur http://127.0.0.1:3180. Laissez le terminal ouvert.
 
 ```sh
 npm ci
 npm test
-npx playwright install chromium
-npm run test:browser
-npm run screenshots
 npm run build
 npm start
 ```
 
-Le lanceur ouvre `http://127.0.0.1:3180` et écoute uniquement en local. Garder le terminal ouvert pendant l’utilisation. Circuits et inventaire sont enregistrés dans le stockage propre au planificateur, pas dans la base RaceHubOS.
+Tests du navigateur et captures d’écran
 
-## Fonctions
+```sh
+npx playwright install chromium
+npm run test:browser
+npm run screenshots -- release-1.9.0
+```
 
-- Maintenir une flèche latérale et glisser sur les suivantes : la première fixe le mode ajouter/retirer ; les passages répétés ne basculent pas les pièces. Relâcher valide un seul pas d’annulation ; Échap ou la perte de focus annule le geste.
+</details>
 
-- Survoler un rail affiche quatre flèches de taille visible inchangée, avec une zone de clic invisible élargie. Survoler une flèche affiche l’aperçu ; cliquer ajoute la pièce : ajouter la même pièce dans les deux sens ou une bordure à gauche/droite. Les raccords occupés sont désactivés ; annuler/rétablir reste disponible. Les flèches latérales ajoutent/retirent les bordures avec aperçu, embouts compris (moins rouge pour retirer). Les flèches des rails voisins raccordés sont accessibles directement, sans repasser au centre du rail. Les pièces du catalogue suivent la souris pour raccorder ou remplacer au centre ; Échap annule. Ctrl + molette / Page haut/bas zoome.
-- Départ/arrivée et Control Unit avec deux postes de ravitaillement parallèles ; assistant des stands et modèles d’ensembles.
-- Métadonnées d’installation AKS et repères facultatifs.
-- Pose multiple, remplacement direct depuis le catalogue avec adaptation de la section suivante et séparation réglable.
-- Raccordement de deux sections sélectionnées par leurs extrémités libres choisies ; annuler/rétablir.
-- Zone de dessin fixe et panneaux défilant séparément ; allemand, anglais, français et thèmes Système/Clair/Sombre.
-- Échange JSON natif, variantes Softyroyal/TRK prises en charge, export d’images, inventaire et vérification géométrique du montage.
-- Recherche adaptée à la pièce, accessoires automatiques et barre centrale.
-- Hauteurs 3D enregistrées, rampes douces réglables et étiquettes 2D déplaçables.
-- PDF vectoriel avec polices intégrées ; impression, PNG et SVG conservent les positions manuelles.
+## Intégration et licence
 
-En placement libre, les stands bloquent les bordures uniquement en cas de chevauchement réel au même niveau ; les anciens indices d’entrée/sortie ne réservent pas les rails détachés.
+L’interface proposée pour le tracé et les secteurs reste à confirmer officiellement. La version autonome fonctionne sans serveur RaceHubOS.
 
-## Intégration à examiner par Anselme
+[Revue technique](docs/REVIEW.fr.md) · [Interface proposée](addons/track-planner/integration/proposal.json) · [Exemple de transfert](addons/track-planner/integration/layout-handoff.example.json) · [Sources et licences](PROVENANCE.json)
 
-L’**interface officielle des plugins reste à définir**. Anselme prend en charge le téléchargement, le lancement, les autorisations et les modules côté RaceHubOS. Aucun nouveau correctif du cœur hôte n’est nécessaire pour compiler ou utiliser le planificateur autonome.
-
-L’ancien protocole iframe expérimental est isolé dans un adaptateur remplaçable. Le transfert du circuit et des secteurs est une proposition du planificateur, avec géométrie, longueurs des voies et ancrages de secteurs facultatifs. Ce n’est ni un contrat officiel de l’hôte ni une association automatique au matériel.
-
-[Guide de revue](docs/REVIEW.fr.md) · [Proposition de capacités](addons/track-planner/integration/proposal.json) · [Exemple circuit/secteurs](addons/track-planner/integration/layout-handoff.example.json) · [Notes d’intégration](docs/TRACK-PLANNER-INTEGRATION-20261106.md)
-
-## Captures et vérifications
-
-[Galerie française : les 24 vues](docs/TRACK-PLANNER-GALLERY.fr.md) · [Les trois galeries](docs/TRACK-PLANNER-GALLERY.md)
-
-![Planificateur avec sections raccordées](docs/screenshots/track-planner/fr/18-joined-sections.png)
-
-156 captures PNG localisées avec manifestes SHA-256, issues de 18 scénarios. Inclus : 115 cas unitaires dans seize fichiers et 89 cas navigateur. La validation contrôle aussi les PDF vectoriels et l’ancien parseur hôte réellement installé. Les suggestions automatiques de fermeture et l’API officielle restent à réaliser.
-
-## Sources et licence
-
-AGPL-3.0-only. Les sources UI et géométriques RaceHubOS nécessaires sont fournies avec leur licence sous `vendor/racehubos`. [PROVENANCE.json](PROVENANCE.json) conserve les origines et empreintes. Les boutons shadcn/ui et variables de thème RaceHubOS sont réutilisés ; le dessin des rails est conservé.
-
-
-[CU fixe, éléments des stands et alignement parallèle](docs/CU-PIT-PARALLEL.fr.md)
-
-
-[Contour de la pièce et choix du local en premier](docs/ROOM-FOOTPRINT.fr.md)
-
-
-[CU, départ/arrivée et ravitaillement](docs/UNIT-APPEARANCE.md)
-
-
-[Accessoires automatiques et barre d’outils centrale](docs/AUTOMATIC-ACCESSORIES.fr.md)
-
-[Vue 3D dans la pièce](docs/ROOM-3D.fr.md) — 150 mm de passage libre, aperçu local.
-
-[Version 1.1.0](docs/RELEASE-1.1.0.fr.md)
-
-[Version 1.1.1](docs/RELEASE-1.1.1.fr.md)
-
-[Version 1.1.2](docs/RELEASE-1.1.2.fr.md)
-
-[Version 1.1.3](docs/RELEASE-1.1.3.fr.md)
+[AGPL-3.0-only](LICENSE) · [NOTICE](NOTICE) · [GitHub Releases](https://github.com/WillibaldSoft/Carrera-Track-Planner/releases)

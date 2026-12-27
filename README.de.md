@@ -2,96 +2,101 @@
 
 **Deutsch** · [English](README.md) · [Français](README.fr.md)
 
-[1.9.0 · Streckenbau, Fahrerblick und Planungsbuch](docs/RELEASE-1.9.0.de.md)
+Plane deine Carrera-Bahn im eigenen Raum, prüfe die Sicht vom Fahrerplatz und drucke den Aufbau maßstabsgetreu aus.
 
-[1.6.0 · Mausplatzierung & Randstreifen](docs/RELEASE-1.6.0.de.md)
-[1.5.1 · Diodenpositionen und Aufdrucke](docs/RELEASE-1.5.1.de.md)
-[1.5.0 · Navigation & Boxengassen](docs/RELEASE-1.5.0.de.md)
-[1.4.0 · Gradients & direct updates](docs/RELEASE-1.4.0.de.md)
-[1.3.0 · 3D ramps](docs/RELEASE-1.3.0.de.md)
-[1.2.0 · Updates](docs/RELEASE-1.2.0.de.md) · [Guide](docs/UPDATES.de.md)
-[1.1.6 · Ebenen-Checkboxen / Layer checkboxes / Cases par calque](docs/RELEASE-1.1.6.de.md)
-[1.1.5 · Ebenen ausblenden / Layer visibility / Visibilité des calques](docs/RELEASE-1.1.5.de.md)
-[1.1.4 · Randstreifen / Shoulders / Bordures](docs/RELEASE-1.1.4.de.md)
-Eigenständiger Carrera-Streckenplaner zur Prüfung und Vorbereitung der künftigen RaceHubOS-Integration. Mit eigener Git-Historie, Lockdatei und lokalem Datenspeicher; ohne RaceHubOS-Backend oder Datenbank nutzbar.
+[![Herunterladen · Windows  ·  EXE](docs/downloads/windows.svg)](https://github.com/WillibaldSoft/Carrera-Track-Planner/releases/download/v1.9.0/Carrera-Track-Planner-1.9.0-Windows-x64-Setup.exe) [![Herunterladen · Linux  ·  DEB](docs/downloads/linux.svg)](https://github.com/WillibaldSoft/Carrera-Track-Planner/releases/download/v1.9.0/racehubos-track-planner_1.9.0_amd64.deb) [![Herunterladen · RaceHubOS  ·  JSON](docs/downloads/addon.svg)](https://github.com/WillibaldSoft/Carrera-Track-Planner/releases/download/v1.9.0/track-planner.racehub-addon.json)
 
-## Direkte Standalone-Installer 1.9.0
+[![Fahrerblick auf den Fröhlichring](docs/screenshots/v1.9.0/de/perspective.jpg)](docs/screenshots/v1.9.0/de/perspective.jpg)
 
-[Windows x64 Setup.exe](https://github.com/WillibaldSoft/Carrera-Track-Planner/releases/download/v1.9.0/Carrera-Track-Planner-1.9.0-Windows-x64-Setup.exe) · [Debian/Ubuntu amd64 .deb](https://github.com/WillibaldSoft/Carrera-Track-Planner/releases/download/v1.9.0/racehubos-track-planner_1.9.0_amd64.deb)
+## Herunterladen · 1.9.0
 
-Beide vollständigen Versionen enthalten den `.trk`-Import unter Dateien → Autorennbahnplaner → Importieren. [Installation, Importablauf und Formatgrenzen](docs/DIRECT-INSTALLERS.de.md). Das Windows-Setup wird erst nach nativer Installations-/Deinstallationsprüfung und `.trk`-Pakettests bereitgestellt.
+| Eigenständig · Windows x64 | Eigenständig · Linux amd64 | Für RaceHubOS |
+| :--- | :--- | :--- |
+| [**↓ Windows-Setup (.exe)**](https://github.com/WillibaldSoft/Carrera-Track-Planner/releases/download/v1.9.0/Carrera-Track-Planner-1.9.0-Windows-x64-Setup.exe) | [**↓ Linux-Paket (.deb)**](https://github.com/WillibaldSoft/Carrera-Track-Planner/releases/download/v1.9.0/racehubos-track-planner_1.9.0_amd64.deb) | [**↓ Add-on laden (.json)**](https://github.com/WillibaldSoft/Carrera-Track-Planner/releases/download/v1.9.0/track-planner.racehub-addon.json) |
 
-## Start
+**Eigenständig.** Die eigenständige Version läuft offline und speichert Bahnen und Teilebestand lokal. Unter Windows die EXE starten, unter Debian, Ubuntu oder Linux Mint das DEB-Paket mit der Paketverwaltung öffnen.
 
-Voraussetzung: **Node 22.13+** und npm.
+**RaceHubOS-Add-on.** Verwende `track-planner.racehub-addon.json` mit einer kompatiblen RaceHubOS-Installation. Die Übernahme von Sektoren ist experimentell.
+
+Portable Versionen · [Windows x64 ZIP](https://github.com/WillibaldSoft/Carrera-Track-Planner/releases/download/v1.9.0/RaceHubOS-Streckenplaner-Windows-x64.zip) · [Linux x64 TAR.GZ](https://github.com/WillibaldSoft/Carrera-Track-Planner/releases/download/v1.9.0/RaceHubOS-Streckenplaner-Linux-x64.tar.gz)
+
+[Installation und Import](docs/DIRECT-INSTALLERS.de.md) · [Prüfsummen](https://github.com/WillibaldSoft/Carrera-Track-Planner/releases/download/v1.9.0/SHA256SUMS) · [Alle Downloads](https://github.com/WillibaldSoft/Carrera-Track-Planner/releases/tag/v1.9.0)
+
+## Vom Raum zur ersten Runde
+
+1. **Raum festlegen.** Wähle einen gespeicherten Raum oder zeichne einen neuen. Ergänze Nischen und sperre Flächen wie einen Kamin. Die Streckensuche berücksichtigt diese Konturen.
+2. **Bahn bauen.** Lege die Control Unit als festen Bezugspunkt. Setze Start/Ziel, Weichen und zwei Tankplätze einzeln oder nutze den Boxenassistenten. Ziehe bei gedrückter Maustaste über die Seitenpfeile, um mehrere Randstreifen in einem Schritt zu legen oder zu entfernen.
+3. **Lücke schließen.** Wähle zwei offene Enden auf derselben Ebene. Prüfe den Vorschlag und die fehlenden Teile, bevor du ihn übernimmst. Die Suche kombiniert bis zu vier Geraden, Teilgeraden oder flache Kurven.
+4. **Varianten vergleichen.** Sichere einen Stand, ändere die Bahn und vergleiche beide Entwürfe nebeneinander. In der Einkaufsliste kannst du Preise für fehlende Teile hinterlegen.
+
+**Schienen bearbeiten.** Ein Katalogteil folgt der Maus. Am Ende rastet es ein, in der Mitte ersetzt es die Schiene. Mit „Mehrfachlegen“ bleibt das Teil für den nächsten Klick ausgewählt. Strg + Mausrad zoomt, Esc beendet die Platzierung.
+
+### Bestehende Bahn importieren
+
+Öffne **Dateien → Autorennbahnplaner → Importieren**, wähle deine `.trk`-Datei und prüfe die Strecke. Speichere sie unter einem Namen und exportiere eine JSON-Kopie zur Sicherung.
+
+Der Import unterstützt das bekannte textbasierte Digital-132-Format. Weitere Stränge, Höhen und Boxendetails können fehlen. Die Kompatibilität mit allen Varianten von Autorennbahnplaner 2.0 ist offen. Unterstützte Softyroyal-Pläne lassen sich ebenfalls importieren.
+
+## Bildergalerie
+
+Klicke auf ein Bild für die volle Auflösung.
+
+| Schienen im Katalog auswählen | Eine Lücke in der Vorschau schließen |
+| :--- | :--- |
+| [![Schienen im Katalog auswählen](docs/screenshots/v1.9.0/de/editor.jpg)](docs/screenshots/v1.9.0/de/editor.jpg) | [![Eine Lücke in der Vorschau schließen](docs/screenshots/v1.9.0/de/gap.jpg)](docs/screenshots/v1.9.0/de/gap.jpg) |
+
+| Zwei Planstände vergleichen | Verdeckte Schienen vom Fahrerplatz erkennen |
+| :--- | :--- |
+| [![Zwei Planstände vergleichen](docs/screenshots/v1.9.0/de/history.jpg)](docs/screenshots/v1.9.0/de/history.jpg) | [![Verdeckte Schienen vom Fahrerplatz erkennen](docs/screenshots/v1.9.0/de/visibility.jpg)](docs/screenshots/v1.9.0/de/visibility.jpg) |
+
+| Einspeisungen und Sektoren markieren | Steigungen und Durchfahrtshöhen prüfen |
+| :--- | :--- |
+| [![Einspeisungen und Sektoren markieren](docs/screenshots/v1.9.0/de/wiring.jpg)](docs/screenshots/v1.9.0/de/wiring.jpg) | [![Steigungen und Durchfahrtshöhen prüfen](docs/screenshots/v1.9.0/de/profile.jpg)](docs/screenshots/v1.9.0/de/profile.jpg) |
+
+| Aufbauabschnitte im Planungsbuch ansehen | Druckbögen mit Schnittmarken ausrichten |
+| :--- | :--- |
+| [![Aufbauabschnitte im Planungsbuch ansehen](docs/screenshots/v1.9.0/de/book.jpg)](docs/screenshots/v1.9.0/de/book.jpg) | [![Druckbögen mit Schnittmarken ausrichten](docs/screenshots/v1.9.0/de/scale.jpg)](docs/screenshots/v1.9.0/de/scale.jpg) |
+
+## Vom Fahrerplatz zum Aufbau
+
+**3D und Sicht.** Stelle Augenhöhe und Fahrerplatz ein. Die Sichtprüfung markiert verdeckte Schienenmitten rot. Wähle Spur und Geschwindigkeit für die Streckenfahrt oder speichere einen Blickwinkel für den Druck.
+
+**Technik.** Prüfe Rampen und lichte Höhen im Höhenprofil. Markiere Sensoren, Sektoren und Einspeisungen. Der Kabelplan ist schematisch und ersetzt keine elektrische Prüfung.
+
+**Druck.** Das Planungsbuch enthält Ebenen, Stückliste und nummerierte Bauschritte. Für Schablonen im Maßstab 1:1 auf A4 oder A3 mit 100 % ohne Seitenanpassung drucken. Miss die 100-mm-Kontrolllinie vor dem Zusammenfügen nach.
+
+**Speichern und exportieren.** Verschiebe Höhenangaben in der Zeichnung. Ihre Positionen bleiben beim Drucken und im Vektor-PDF, PNG und SVG erhalten.
+
+## Anleitungen
+
+[Planung und Druck](docs/PLANNING-1.7-1.9.de.md) · [Raumkonturen](docs/ROOM-FOOTPRINT.de.md) · [Boxengasse und paralleles Andocken](docs/CU-PIT-PARALLEL.de.md) · [Zubehör](docs/AUTOMATIC-ACCESSORIES.de.md) · [Updates und Wiederherstellung](docs/UPDATES.de.md) · [Bilder in voller Größe](docs/RELEASE-1.9.0.de.md)
+
+<details>
+<summary>Aus dem Quellcode starten</summary>
+
+Mit Node.js ab 22.13 und npm im Projektordner ausführen. Die lokale Anwendung öffnet sich unter http://127.0.0.1:3180. Das Terminal geöffnet lassen.
 
 ```sh
 npm ci
 npm test
-npx playwright install chromium
-npm run test:browser
-npm run screenshots
 npm run build
 npm start
 ```
 
-Der Starter öffnet `http://127.0.0.1:3180` und lauscht nur lokal. Das Startterminal geöffnet lassen. Pläne und Bestand liegen im eigenen lokalen Planer-Speicher, nicht in der RaceHubOS-Datenbank.
+Browserprüfungen und Screenshots
 
-## Funktionen
+```sh
+npx playwright install chromium
+npm run test:browser
+npm run screenshots -- release-1.9.0
+```
 
-- Seitenpfeil gedrückt halten und über weitere Seitenpfeile ziehen: Der erste Pfeil legt Anfügen/Entfernen fest, Wiederbesuche schalten nichts zurück. Loslassen übernimmt den ganzen Zug mit einem Rückgängig-Schritt; Escape oder Fokusverlust verwirft ihn.
+</details>
 
-- Start/Ziel und Control Unit mit zwei parallelen Tankplätzen, Boxenassistent und Baugruppenvorlagen.
-- Optionale AKS-Einbauangabe und sichtbare Markierungen.
-- Katalogteile folgen direkt der Maus: am freien Ende einrasten oder mittig austauschen, mit Nachführen und wählbarem Auftrennpunkt. Mehrfachlegen hält die Auswahl; Escape beendet sie. Strg + Mausrad / Bild auf/ab zoomt.
-- Vier unverändert große Pfeile mit größeren unsichtbaren Trefferflächen beim Überfahren einer Schiene: Vorschau beim Überfahren des Pfeils, Anfügen erst per Klick; gleiche Teile in und gegen Fahrtrichtung anfügen, Randstreifen links/rechts ergänzen. Belegte Anschlüsse sind gesperrt; Rückgängig/Wiederholen wird unterstützt. Seitenpfeile schalten Randstreifen mit Vorschau ein/aus (rotes Minus zum Entfernen, einschließlich Endstücken). Die nächsten Seitenpfeile angeschlossener Schienen bleiben direkt erreichbar.
-- Zwei markierte Streckenabschnitte an gewählten freien Anschlüssen zusammenfügen; Rückgängig/Wiederholen.
-- Feste Bahnfläche mit unabhängig scrollenden Seitenbereichen; Deutsch, Englisch und Französisch sowie System/Hell/Dunkel.
-- Nativer JSON-Austausch, unterstützte Softyroyal-/TRK-Varianten, Bildexport, Bestand und geometrische Aufbauprüfung.
-- Raumabhängige Streckensuche, automatisches Zubehör und zentrale Werkzeugleiste.
-- Gespeicherte 3D-Höhen, einstellbare sanfte Rampen und verschiebbare 2D-Höhenbeschriftungen.
-- Vektor-PDF mit eingebetteten Schriften; Druck, PNG und SVG übernehmen sichtbare manuelle Positionen.
+## Integration und Lizenz
 
-Bei frei platzierten Bahnen sperrt die Boxengasse Randstreifen nur bei tatsächlicher räumlicher Überlappung auf derselben Ebene; alte Einfahrts-/Ausfahrtsnummern sperren keine frei eingesetzten Schienen.
+Die vorgeschlagene Schnittstelle für Layouts und Sektoren ist noch nicht offiziell bestätigt. Die eigenständige Version benötigt kein RaceHubOS-Backend.
 
-## Integration zur Prüfung durch Anselme
+[Technische Prüfung](docs/REVIEW.de.md) · [Schnittstellenvorschlag](addons/track-planner/integration/proposal.json) · [Beispiel für die Übergabe](addons/track-planner/integration/layout-handoff.example.json) · [Quellen und Lizenzen](PROVENANCE.json)
 
-Die **offizielle Plugin-Schnittstelle steht noch aus**. Anselme übernimmt Download, Start, Berechtigungen und Add-on-Unterstützung auf RaceHubOS-Seite. Zum Bauen und eigenständigen Betrieb sind keine neuen Host-/Core-Patches nötig.
-
-Das bisherige experimentelle iframe-Protokoll ist als austauschbarer Adapter gekapselt. Das planereigene Layout-/Sektorenformat ist ein Abstimmungsvorschlag mit Geometrie, Spurlängen und optionalen Sektorankern. Es ist weder ein offizieller Host-Vertrag noch eine automatische Hardware-Zuordnung.
-
-[Review-Einstieg](docs/REVIEW.de.md) · [Fähigkeitenvorschlag](addons/track-planner/integration/proposal.json) · [Layout-/Sektorenbeispiel](addons/track-planner/integration/layout-handoff.example.json) · [Integrationshinweise](docs/TRACK-PLANNER-INTEGRATION-20261106.md)
-
-## Bilder und Prüfstand
-
-[Deutsche Galerie: alle 24 Ansichten](docs/TRACK-PLANNER-GALLERY.de.md) · [Alle drei Galerien](docs/TRACK-PLANNER-GALLERY.md)
-
-![Planer mit zusammengefügten Abschnitten](docs/screenshots/track-planner/de/18-joined-sections.png)
-
-156 echte lokalisierte PNGs mit SHA-256-Manifesten aus 18 Aufnahme-Szenarien. Enthalten: 115 Unit-Fälle in sechzehn Dateien und 89 Browserfälle. Die Release-Prüfung umfasst außerdem Vektor-PDFs und den tatsächlich installierten älteren Host-Parser. Automatische Schließvorschläge und die offizielle Plugin-API stehen weiterhin aus.
-
-## Quellen und Lizenz
-
-AGPL-3.0-only. Benötigte RaceHubOS-UI- und Geometriequellen liegen mit Lizenz unter `vendor/racehubos`; die Herkunft mit Originalprüfsummen steht in [PROVENANCE.json](PROVENANCE.json). shadcn/ui-Buttons und RaceHubOS-Designvariablen werden wiederverwendet. Die Schienenoptik bleibt erhalten.
-
-
-[CU, einzelne Boxenteile und paralleles Andocken](docs/CU-PIT-PARALLEL.de.md)
-
-
-[Raumkontur und Einstieg über den Raumplaner](docs/ROOM-FOOTPRINT.de.md)
-
-
-[CU, Start/Ziel und Tankschienen](docs/UNIT-APPEARANCE.md)
-
-
-[Automatische Anbauteile und zentrale Werkzeugleiste](docs/AUTOMATIC-ACCESSORIES.de.md)
-
-[3D-Ansicht im Raum](docs/ROOM-3D.de.md) — 150 mm lichte Überfahrthöhe, lokale Vorschau.
-
-[Version 1.1.0](docs/RELEASE-1.1.0.de.md)
-
-[Version 1.1.1](docs/RELEASE-1.1.1.de.md)
-
-[Version 1.1.2](docs/RELEASE-1.1.2.de.md)
-
-[Version 1.1.3](docs/RELEASE-1.1.3.de.md)
+[AGPL-3.0-only](LICENSE) · [NOTICE](NOTICE) · [GitHub Releases](https://github.com/WillibaldSoft/Carrera-Track-Planner/releases)
